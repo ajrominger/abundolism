@@ -142,13 +142,29 @@ Rcpp::List sim_spec_abund(const arma::vec& la,
                 // choose receiving pop uniform random
                 int receiving_pop = sample_pop(gen);
 
+                // // increment pop size
+                // x(receiving_pop) ++;
+
+                // was this population empty before this event, i.e. is it
+                // being founded right now?
+                bool founding = (x(receiving_pop) == 0);
+
                 // increment pop size
                 x(receiving_pop) ++;
 
-                // update wait time to speciation
-                if(s(receiving_pop) > 0) {
+                if(founding) {
+                    // every population becomes incipient the instant it's
+                    // founded -- `nu` plays no role in this version
+                    s(receiving_pop) = st;
+                } else if(s(receiving_pop) > 0) {
+                    // update wait time to speciation
                     stau(receiving_pop) += xi(r); // / x(receiving_pop);
                 }
+
+                // // update wait time to speciation
+                // if(s(receiving_pop) > 0) {
+                //     stau(receiving_pop) += xi(r); // / x(receiving_pop);
+                // }
             } else if(e_type == 1) { // birth
                 x(e_pop) ++;
             } else if(e_type == 2) { // death
@@ -197,8 +213,21 @@ Rcpp::List sim_spec_abund(const arma::vec& la,
             }
         }
 
-        // trim to actual steps taken and store
-        out[r] = sim_output.rows(0, step_count - 1);
+        // trim to actual steps taken and store; if the run never reached
+        // full speciation or `tmax` within `nstep`, keep only a one-row
+        // summary of the final state instead of the full (and
+        // potentially huge) trajectory
+        if(full_run) {
+            out[r] = sim_output.rows(0, step_count - 1);
+        } else {
+            // NOTE: use .rows(a, a) rather than .row(a) here -- arma's
+            // .row() returns a Row (row-vector) type, which Rcpp wraps
+            // to a plain R vector with no dim attribute, so downstream
+            // matrix-style indexing like x[1, 1] fails with "incorrect
+            // number of dimensions". .rows(a, a) returns a proper
+            // submatrix, which keeps its dim attribute as a 1-row matrix.
+            out[r] = sim_output.rows(step_count - 1, step_count - 1);
+        }
     }
 
     return out;
