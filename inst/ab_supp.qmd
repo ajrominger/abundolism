@@ -48,6 +48,8 @@ library(ggpointdensity)
 library(cowplot)
 library(knitr)
 library(glmmTMB)
+library(parallel)
+library(mvtnorm)
 
 sessionInfo() |> 
     print(locale = FALSE)
@@ -112,17 +114,18 @@ Simulation parameters are drawn from uniform distributions with the following mi
 
 par_range <- data.frame(
     param = c("la", "mu", "g", "m_prop", "nu", "tau", "xi"), 
-    min   = c(0.1,  0.1,  0.1,  0,        0,     20,  10), 
-    max   = c(4,    4,    1,    0.1,      0.1,  200, 100)
+    min   = c(0.1,  0.1,  0.5,    0,     0.01,  30,   0.1), 
+    max   = c(1,    1,    2,    0.5,     0.5,   50,   1)
 )
 
 
 # fixed params
 np <- 10
-nstep <- 10000
+nstep <- 50000
+tmax <- 80
 
 # number of simulation replicates
-nrep <- 5000
+nrep <- 10000
 
 # format param names for printing
 mutate(par_range, 
@@ -141,7 +144,19 @@ Parameter values for each simulation replicate are stored in a `data.frame` with
 #| label: par-sample
 #| cache: true
 
-# change or remove for different results
+# function to sample correlated uniform r.v.s
+rcorunif <- function(n, m, r, min = 0, max = 1) {
+    sig <- matrix(r, nrow = m, ncol = m)
+    diag(sig) <- 1
+    
+    rmvnorm(n, rep(0, m), sigma = sig) |> 
+        apply(2, function(x) {
+            p <- pnorm(x)
+            p * (max - min) + min
+        })
+}
+
+
 set.seed(123)
 
 # data.frame of randomly sampled param values
@@ -153,6 +168,16 @@ pars <- sapply(par_range$param, function(p) {
 }) |> 
     as.data.frame()
 
+
+# replace lambda and mu so the are close to same value, otherwise if la >> mu
+# we get a runaway simulation
+
+pars[, c("la", "mu")] <- rcorunif(
+    nrow(pars), 2, 0.95, 
+    min = par_range[par_range$param == "la", "min"],
+    max = par_range[par_range$param == "la", "max"]
+)
+
 ```
 
 With those parameters sampled, we can now run the simulation, one realization for each parameter combination. For details on inputs and outputs of the simulation function `sim_BDI_spec` see the help documentation accessible with `?sim_BDI_spec`.
@@ -163,15 +188,66 @@ With those parameters sampled, we can now run the simulation, one realization fo
 #| dependson: [par-range, par-sample]
 
 # now run the simulation
-sim_dat <- sim_BDI_spec(la = pars$la, mu = pars$mu, g = pars$g, 
-                        m_prop = pars$m_prop, nu = pars$nu, 
-                        tau = pars$tau, xi = pars$xi, 
-                        np = np, nstep = nstep, w = 100)
+# sim_dat <- sim_BDI_spec(la = pars$la, mu = pars$mu, g = pars$g, 
+#                         m_prop = pars$m_prop, nu = pars$nu, 
+#                         tau = pars$tau, xi = pars$xi, 
+#                         np = np, nstep = nstep, tmax = 100, w = 100)
 
 ```
 
-Simulation outputs are analyzed in binned windows of timesteps, in this case `w = 100` steps in width. Bins are non-overlapping.
+Running `nrep` replicates serially can be slow, so we also provide a
+parallel version of the same simulation experiment. The parameter
+vectors are chunked into roughly equal pieces, one piece per worker, and
+`sim_BDI_spec` is run on each piece with `mclapply`. Note `tmax = 10`
+below is a placeholder for testing the parallel routine itself; it is
+far too short relative to the sampled range of `tau` and `xi` (both of
+which extend well above 10) and will be revisited once the parameter
+ranges are finalized.
 
+```{r}
+#| label: run-sim-parallel
+#| cache: true
+#| dependson: [par-range, par-sample]
+
+library(parallel)
+
+
+# number of parallel workers
+n_cores <- detectCores() - 2
+
+# split replicate indices into n_cores roughly-equal chunks
+chunk_id <- cut(seq_len(nrep), n_cores, labels = FALSE)
+chunk_idx <- split(seq_len(nrep), chunk_id)
+
+sim_dat_parallel <- mclapply(chunk_idx, function(idx) {
+    sim_BDI_spec(la = pars$la[idx], mu = pars$mu[idx], g = pars$g[idx], 
+                m_prop = pars$m_prop[idx], nu = pars$nu[idx], 
+                tau = pars$tau[idx], xi = pars$xi[idx], 
+                np = np, nstep = nstep, tmax = tmax, w = 20)
+}, mc.cores = n_cores) |> 
+    do.call(rbind, args = _)
+
+rownames(sim_dat_parallel) <- NULL
+
+```
+
+Simulation outputs are analyzed in binned windows of timesteps, in this case `w = 10` time units in width. Bins are non-overlapping.
+
+
+```{r}
+sim_dat <- filter(sim_dat_parallel, complete == 1)
+
+
+
+# 
+# hist(sim_dat$la - sim_dat$mu)
+# 
+# hist(sim_dat_parallel$la - sim_dat_parallel$mu)
+# 
+# hist(pars$la - pars$mu)
+
+nrow(sim_dat) / nrow(sim_dat_parallel)
+```
 
 ## Interpreting the simulation experiment {#sec-sim-res}
 
@@ -213,6 +289,20 @@ fig_la_mu
 
 
 ```{r}
+logistic_hist_plot(sim_dat, g * (1 + m_prop), xlog = TRUE, 
+          xlab = "Disp", 
+          ymin = 0, ymax = 0.002)
+
+
+logistic_hist_plot(sim_dat, xi, xlog = FALSE, 
+          xlab = "xi", 
+          ymin = 0, ymax = 0.002)
+
+
+```
+
+
+```{r}
 #| label: mk-fig-g
 #| fig-width: 5
 #| fig-height: 6
@@ -230,7 +320,7 @@ fig_la_mu
 
 fig_g <- mutate(sim_dat, 
                 growth_bin = cut(la - mu, 
-                                 breaks = c(-Inf, -2, 0, 2, Inf), 
+                                 breaks = c(-Inf, -0.1, 0, 0.1, Inf), 
                                  labels = c("lo", "mid_lo", "mid_hi", "hi"))) |> 
     mutate(growth_bin = factor(growth_bin, 
                                levels = c("hi", "mid_hi", "mid_lo", "lo"))) |> 
@@ -275,13 +365,16 @@ First we build a quadratic model of probability of speciation as a function of a
 #| dependson: [run-sim, spec_mods]
 
 
+sim_dat <- filter(sim_dat, 
+                  mean_pop_size > 0) |> 
+    mutate(log_abund = log(mean_pop_size))
+
+# sim_dat$log_abund <- log(sim_dat$mean_pop_size)
+
 sim_mod <- glmmTMB(speciation ~ log_abund + I(log_abund^2) + (1 | sim_id), 
                    family = binomial, data = sim_dat)
 
 sim_quad_ci <- confint(sim_mod, parm = 3)
-
-
-
 
 
 ```
@@ -313,7 +406,7 @@ sim_pred <- pred_binom(sim_mod) |>
 # base plot of simulation results
 sim_fig_base <- logistic_hist_plot(sim_dat, mean_pop_size, xlog = TRUE, 
           xlab = "Abundance", 
-          ymin = 0, ymax = 0.002)
+          ymin = 0, ymax = 0.35)
 
 
 
@@ -529,95 +622,95 @@ fig_covar
 
 
 
-### Assessing the effect of binning window size {#sec-window}
+<!-- ### Assessing the effect of binning window size {#sec-window} -->
 
-In the main analysis we use a bin window size of 100 time steps. Here we re-run the analysis with windows of 50 or 200 to evaluate the impact of window size. @fig-window shows the intermediate abundance hump remains in the two alternative bin window sizes. As with the main analysis, the fact that the peak of the GLMM does not clearly align with the peak of the speciation histogram is both because the peak captures the proportion of speciating to non-speciating windows and because the model accounts for random effects.
+<!-- In the main analysis we use a bin window size of 100 time steps. Here we re-run the analysis with windows of 50 or 200 to evaluate the impact of window size. @fig-window shows the intermediate abundance hump remains in the two alternative bin window sizes. As with the main analysis, the fact that the peak of the GLMM does not clearly align with the peak of the speciation histogram is both because the peak captures the proportion of speciating to non-speciating windows and because the model accounts for random effects. -->
 
-```{r}
-#| label: sim-window
-#| cache: true
-#| dependson: [par-range, par-sample]
-
-
-# run the simulation with different window sizes
-sim_dat_50 <- sim_BDI_spec(la = pars$la, mu = pars$mu, g = pars$g, 
-                           m_prop = pars$m_prop, nu = pars$nu, 
-                           tau = pars$tau, xi = pars$xi, 
-                           np = np, nstep = nstep, w = 50)
-
-sim_dat_200 <- sim_BDI_spec(la = pars$la, mu = pars$mu, g = pars$g, 
-                            m_prop = pars$m_prop, nu = pars$nu, 
-                            tau = pars$tau, xi = pars$xi, 
-                            np = np, nstep = nstep, w = 200)
-
-```
+<!-- ```{r} -->
+<!-- #| label: sim-window -->
+<!-- #| cache: true -->
+<!-- #| dependson: [par-range, par-sample] -->
 
 
+<!-- # run the simulation with different window sizes -->
+<!-- sim_dat_50 <- sim_BDI_spec(la = pars$la, mu = pars$mu, g = pars$g,  -->
+<!--                            m_prop = pars$m_prop, nu = pars$nu,  -->
+<!--                            tau = pars$tau, xi = pars$xi,  -->
+<!--                            np = np, nstep = nstep, w = 50) -->
 
-```{r}
-#| label: fig-window
-#| cache: true
-#| dependson: sim-window
-#| fig-width: 8
-#| fig-height: 3
-#| fig-cap: |
-#|     Effect of window size on relationship between abundance and 
-#|     full speciation within a window. In both cases of window size = 50 or
-#|     200, a mid-abundance hump in speciation probability is observed.
+<!-- sim_dat_200 <- sim_BDI_spec(la = pars$la, mu = pars$mu, g = pars$g,  -->
+<!--                             m_prop = pars$m_prop, nu = pars$nu,  -->
+<!--                             tau = pars$tau, xi = pars$xi,  -->
+<!--                             np = np, nstep = nstep, w = 200) -->
 
-
-# wrapper function to combine plotting steps
-mk_window_plot <- function(dat, ymax = 0.002) {
-    # add log abund
-    dat$log_abund <- log(dat$mean_pop_size)
-    
-    # make model
-    mod <- glmmTMB(speciation ~ log_abund + I(log_abund^2) + (1 | sim_id), 
-                   family = binomial, data = dat)
-    
-    # get pred and SE for plotting
-    pred <- pred_binom(mod) |> 
-        mutate(abund = exp(log_abund))
-    
-    # base plot
-    gp_base <- logistic_hist_plot(dat, mean_pop_size, xlog = TRUE, 
-                                  xlab = "Abundance", 
-                                  ymin = 0, ymax = ymax)
-    
-    gp_base + 
-        geom_ribbon(data = pred, 
-                    mapping = aes(abund, 
-                                  ymin = fit - 2 * se_fit, 
-                                  ymax = fit + 2 * se_fit), 
-                    fill = "#006B99", alpha = 0.5,
-                    inherit.aes = FALSE) +
-        geom_line(data = pred,
-                  mapping = aes(abund, fit), 
-                  color = "#006B99", 
-                  linewidth = 1,
-                  inherit.aes = FALSE)
-    
-}
+<!-- ``` -->
 
 
-# make plots for each window size
-w50 <- mk_window_plot(sim_dat_50, ymax = 0.00008) +
-    facet_grid(cols = vars(w), 
-               labeller = as_labeller(c(`50` = "window = 50")))
 
-w200 <- mk_window_plot(sim_dat_200, ymax = 0.02) +
-    ylab("") +
-    theme(axis.title.y = element_blank()) +
-    facet_grid(cols = vars(w), 
-               labeller = as_labeller(c(`200` = "window = 200")))
+<!-- ```{r} -->
+<!-- #| label: fig-window -->
+<!-- #| cache: true -->
+<!-- #| dependson: sim-window -->
+<!-- #| fig-width: 8 -->
+<!-- #| fig-height: 3 -->
+<!-- #| fig-cap: | -->
+<!-- #|     Effect of window size on relationship between abundance and  -->
+<!-- #|     full speciation within a window. In both cases of window size = 50 or -->
+<!-- #|     200, a mid-abundance hump in speciation probability is observed. -->
 
 
-# combine individual plots
-plot_grid(w50, w200, rel_widths = c(1.05, 1))
+<!-- # wrapper function to combine plotting steps -->
+<!-- mk_window_plot <- function(dat, ymax = 0.002) { -->
+<!--     # add log abund -->
+<!--     dat$log_abund <- log(dat$mean_pop_size) -->
 
-```
+<!--     # make model -->
+<!--     mod <- glmmTMB(speciation ~ log_abund + I(log_abund^2) + (1 | sim_id),  -->
+<!--                    family = binomial, data = dat) -->
 
-One thing to note in @fig-window is the difference in y-axis limits. This difference in limits reflects the fact that in smaller windows, the probability of encountering a speciation event is smaller, so the probability of full speciation (the y-axis) is overall lower in the `window = 50` panel compared to the `window = 200` panel.
+<!--     # get pred and SE for plotting -->
+<!--     pred <- pred_binom(mod) |>  -->
+<!--         mutate(abund = exp(log_abund)) -->
+
+<!--     # base plot -->
+<!--     gp_base <- logistic_hist_plot(dat, mean_pop_size, xlog = TRUE,  -->
+<!--                                   xlab = "Abundance",  -->
+<!--                                   ymin = 0, ymax = ymax) -->
+
+<!--     gp_base +  -->
+<!--         geom_ribbon(data = pred,  -->
+<!--                     mapping = aes(abund,  -->
+<!--                                   ymin = fit - 2 * se_fit,  -->
+<!--                                   ymax = fit + 2 * se_fit),  -->
+<!--                     fill = "#006B99", alpha = 0.5, -->
+<!--                     inherit.aes = FALSE) + -->
+<!--         geom_line(data = pred, -->
+<!--                   mapping = aes(abund, fit),  -->
+<!--                   color = "#006B99",  -->
+<!--                   linewidth = 1, -->
+<!--                   inherit.aes = FALSE) -->
+
+<!-- } -->
+
+
+<!-- # make plots for each window size -->
+<!-- w50 <- mk_window_plot(sim_dat_50, ymax = 0.00008) + -->
+<!--     facet_grid(cols = vars(w),  -->
+<!--                labeller = as_labeller(c(`50` = "window = 50"))) -->
+
+<!-- w200 <- mk_window_plot(sim_dat_200, ymax = 0.02) + -->
+<!--     ylab("") + -->
+<!--     theme(axis.title.y = element_blank()) + -->
+<!--     facet_grid(cols = vars(w),  -->
+<!--                labeller = as_labeller(c(`200` = "window = 200"))) -->
+
+
+<!-- # combine individual plots -->
+<!-- plot_grid(w50, w200, rel_widths = c(1.05, 1)) -->
+
+<!-- ``` -->
+
+<!-- One thing to note in @fig-window is the difference in y-axis limits. This difference in limits reflects the fact that in smaller windows, the probability of encountering a speciation event is smaller, so the probability of full speciation (the y-axis) is overall lower in the `window = 50` panel compared to the `window = 200` panel. -->
 
 
 
