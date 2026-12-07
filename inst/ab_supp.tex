@@ -301,6 +301,8 @@ The following objects are masked from 'package:base':
 \FunctionTok{library}\NormalTok{(cowplot)}
 \FunctionTok{library}\NormalTok{(knitr)}
 \FunctionTok{library}\NormalTok{(glmmTMB)}
+\FunctionTok{library}\NormalTok{(parallel)}
+\FunctionTok{library}\NormalTok{(mvtnorm)}
 
 \FunctionTok{sessionInfo}\NormalTok{() }\SpecialCharTok{|\textgreater{}} 
     \FunctionTok{print}\NormalTok{(}\AttributeTok{locale =} \ConstantTok{FALSE}\NormalTok{)}
@@ -317,12 +319,13 @@ BLAS:   /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/ve
 LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
 
 attached base packages:
-[1] stats     graphics  grDevices utils     datasets  methods   base     
+[1] parallel  stats     graphics  grDevices utils     datasets  methods  
+[8] base     
 
 other attached packages:
-[1] glmmTMB_1.1.14       knitr_1.50           cowplot_1.2.0.9000  
-[4] ggpointdensity_0.2.1 ggplot2_4.0.1        dplyr_1.2.1         
-[7] abundolism_1.0.0    
+[1] mvtnorm_1.3-3        glmmTMB_1.1.14       knitr_1.50          
+[4] cowplot_1.2.0.9000   ggpointdensity_0.2.1 ggplot2_4.0.1       
+[7] dplyr_1.2.1          abundolism_1.0.0    
 
 loaded via a namespace (and not attached):
  [1] sandwich_3.1-3      generics_0.1.4      lattice_0.22-7     
@@ -438,17 +441,18 @@ following minimum and maximum limits:
 \begin{Highlighting}[]
 \NormalTok{par\_range }\OtherTok{\textless{}{-}} \FunctionTok{data.frame}\NormalTok{(}
     \AttributeTok{param =} \FunctionTok{c}\NormalTok{(}\StringTok{"la"}\NormalTok{, }\StringTok{"mu"}\NormalTok{, }\StringTok{"g"}\NormalTok{, }\StringTok{"m\_prop"}\NormalTok{, }\StringTok{"nu"}\NormalTok{, }\StringTok{"tau"}\NormalTok{, }\StringTok{"xi"}\NormalTok{), }
-    \AttributeTok{min   =} \FunctionTok{c}\NormalTok{(}\FloatTok{0.1}\NormalTok{,  }\FloatTok{0.1}\NormalTok{,  }\FloatTok{0.1}\NormalTok{,  }\DecValTok{0}\NormalTok{,        }\DecValTok{0}\NormalTok{,     }\DecValTok{20}\NormalTok{,  }\DecValTok{10}\NormalTok{), }
-    \AttributeTok{max   =} \FunctionTok{c}\NormalTok{(}\DecValTok{4}\NormalTok{,    }\DecValTok{4}\NormalTok{,    }\DecValTok{1}\NormalTok{,    }\FloatTok{0.1}\NormalTok{,      }\FloatTok{0.1}\NormalTok{,  }\DecValTok{200}\NormalTok{, }\DecValTok{100}\NormalTok{)}
+    \AttributeTok{min   =} \FunctionTok{c}\NormalTok{(}\FloatTok{0.1}\NormalTok{,  }\FloatTok{0.1}\NormalTok{,  }\FloatTok{0.5}\NormalTok{,    }\DecValTok{0}\NormalTok{,     }\FloatTok{0.01}\NormalTok{,  }\DecValTok{30}\NormalTok{,   }\FloatTok{0.1}\NormalTok{), }
+    \AttributeTok{max   =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{,    }\DecValTok{1}\NormalTok{,    }\DecValTok{2}\NormalTok{,    }\FloatTok{0.5}\NormalTok{,     }\FloatTok{0.5}\NormalTok{,   }\DecValTok{50}\NormalTok{,   }\DecValTok{1}\NormalTok{)}
 \NormalTok{)}
 
 
 \CommentTok{\# fixed params}
 \NormalTok{np }\OtherTok{\textless{}{-}} \DecValTok{10}
-\NormalTok{nstep }\OtherTok{\textless{}{-}} \DecValTok{10000}
+\NormalTok{nstep }\OtherTok{\textless{}{-}} \DecValTok{50000}
+\NormalTok{tmax }\OtherTok{\textless{}{-}} \DecValTok{80}
 
 \CommentTok{\# number of simulation replicates}
-\NormalTok{nrep }\OtherTok{\textless{}{-}} \DecValTok{5000}
+\NormalTok{nrep }\OtherTok{\textless{}{-}} \DecValTok{10000}
 
 \CommentTok{\# format param names for printing}
 \FunctionTok{mutate}\NormalTok{(par\_range, }
@@ -464,20 +468,21 @@ param & min & max \\
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-\texttt{la} & 0.1 & 4.0 \\
-\texttt{mu} & 0.1 & 4.0 \\
-\texttt{g} & 0.1 & 1.0 \\
-\texttt{m\_prop} & 0.0 & 0.1 \\
-\texttt{nu} & 0.0 & 0.1 \\
-\texttt{tau} & 20.0 & 200.0 \\
-\texttt{xi} & 10.0 & 100.0 \\
+\texttt{la} & 0.10 & 1.0 \\
+\texttt{mu} & 0.10 & 1.0 \\
+\texttt{g} & 0.50 & 2.0 \\
+\texttt{m\_prop} & 0.00 & 0.5 \\
+\texttt{nu} & 0.01 & 0.5 \\
+\texttt{tau} & 30.00 & 50.0 \\
+\texttt{xi} & 0.10 & 1.0 \\
 \end{longtable}
 
 The parameters governing number of populations (\texttt{np}) and number
 of time steps (\texttt{nstep}) do not vary across simulations and are
-set to \texttt{np\ =} 10 and \texttt{nstep\ =} \ensuremath{10^{4}}. We
-simulate a total of \texttt{nrep\ =} 5000 replicates, each with a
-unique, randomly sampled set of parameter values.
+set to \texttt{np\ =} 10 and \texttt{nstep\ =}
+\ensuremath{5\times 10^{4}}. We simulate a total of \texttt{nrep\ =}
+\ensuremath{10^{4}} replicates, each with a unique, randomly sampled set
+of parameter values.
 
 \subsection{Running the simulation
 experiment}\label{running-the-simulation-experiment}
@@ -487,7 +492,19 @@ Parameter values for each simulation replicate are stored in a
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\CommentTok{\# change or remove for different results}
+\CommentTok{\# function to sample correlated uniform r.v.s}
+\NormalTok{rcorunif }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(n, m, r, }\AttributeTok{min =} \DecValTok{0}\NormalTok{, }\AttributeTok{max =} \DecValTok{1}\NormalTok{) \{}
+\NormalTok{    sig }\OtherTok{\textless{}{-}} \FunctionTok{matrix}\NormalTok{(r, }\AttributeTok{nrow =}\NormalTok{ m, }\AttributeTok{ncol =}\NormalTok{ m)}
+    \FunctionTok{diag}\NormalTok{(sig) }\OtherTok{\textless{}{-}} \DecValTok{1}
+    
+    \FunctionTok{rmvnorm}\NormalTok{(n, }\FunctionTok{rep}\NormalTok{(}\DecValTok{0}\NormalTok{, m), }\AttributeTok{sigma =}\NormalTok{ sig) }\SpecialCharTok{|\textgreater{}} 
+        \FunctionTok{apply}\NormalTok{(}\DecValTok{2}\NormalTok{, }\ControlFlowTok{function}\NormalTok{(x) \{}
+\NormalTok{            p }\OtherTok{\textless{}{-}} \FunctionTok{pnorm}\NormalTok{(x)}
+\NormalTok{            p }\SpecialCharTok{*}\NormalTok{ (max }\SpecialCharTok{{-}}\NormalTok{ min) }\SpecialCharTok{+}\NormalTok{ min}
+\NormalTok{        \})}
+\NormalTok{\}}
+
+
 \FunctionTok{set.seed}\NormalTok{(}\DecValTok{123}\NormalTok{)}
 
 \CommentTok{\# data.frame of randomly sampled param values}
@@ -498,6 +515,16 @@ Parameter values for each simulation replicate are stored in a
 \NormalTok{          par\_range[par\_range}\SpecialCharTok{$}\NormalTok{param }\SpecialCharTok{==}\NormalTok{ p, }\StringTok{"max"}\NormalTok{])}
 \NormalTok{\}) }\SpecialCharTok{|\textgreater{}} 
     \FunctionTok{as.data.frame}\NormalTok{()}
+
+
+\CommentTok{\# replace lambda and mu so the are close to same value, otherwise if la \textgreater{}\textgreater{} mu}
+\CommentTok{\# we get a runaway simulation}
+
+\NormalTok{pars[, }\FunctionTok{c}\NormalTok{(}\StringTok{"la"}\NormalTok{, }\StringTok{"mu"}\NormalTok{)] }\OtherTok{\textless{}{-}} \FunctionTok{rcorunif}\NormalTok{(}
+    \FunctionTok{nrow}\NormalTok{(pars), }\DecValTok{2}\NormalTok{, }\FloatTok{0.95}\NormalTok{, }
+    \AttributeTok{min =}\NormalTok{ par\_range[par\_range}\SpecialCharTok{$}\NormalTok{param }\SpecialCharTok{==} \StringTok{"la"}\NormalTok{, }\StringTok{"min"}\NormalTok{],}
+    \AttributeTok{max =}\NormalTok{ par\_range[par\_range}\SpecialCharTok{$}\NormalTok{param }\SpecialCharTok{==} \StringTok{"la"}\NormalTok{, }\StringTok{"max"}\NormalTok{]}
+\NormalTok{)}
 \end{Highlighting}
 \end{Shaded}
 
@@ -509,15 +536,69 @@ documentation accessible with \texttt{?sim\_BDI\_spec}.
 \begin{Shaded}
 \begin{Highlighting}[]
 \CommentTok{\# now run the simulation}
-\NormalTok{sim\_dat }\OtherTok{\textless{}{-}} \FunctionTok{sim\_BDI\_spec}\NormalTok{(}\AttributeTok{la =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{la, }\AttributeTok{mu =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{mu, }\AttributeTok{g =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{g, }
-                        \AttributeTok{m\_prop =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{m\_prop, }\AttributeTok{nu =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{nu, }
-                        \AttributeTok{tau =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{tau, }\AttributeTok{xi =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{xi, }
-                        \AttributeTok{np =}\NormalTok{ np, }\AttributeTok{nstep =}\NormalTok{ nstep, }\AttributeTok{w =} \DecValTok{100}\NormalTok{)}
+\CommentTok{\# sim\_dat \textless{}{-} sim\_BDI\_spec(la = pars$la, mu = pars$mu, g = pars$g, }
+\CommentTok{\#                         m\_prop = pars$m\_prop, nu = pars$nu, }
+\CommentTok{\#                         tau = pars$tau, xi = pars$xi, }
+\CommentTok{\#                         np = np, nstep = nstep, tmax = 100, w = 100)}
+\end{Highlighting}
+\end{Shaded}
+
+Running \texttt{nrep} replicates serially can be slow, so we also
+provide a parallel version of the same simulation experiment. The
+parameter vectors are chunked into roughly equal pieces, one piece per
+worker, and \texttt{sim\_BDI\_spec} is run on each piece with
+\texttt{mclapply}. Note \texttt{tmax\ =\ 10} below is a placeholder for
+testing the parallel routine itself; it is far too short relative to the
+sampled range of \texttt{tau} and \texttt{xi} (both of which extend well
+above 10) and will be revisited once the parameter ranges are finalized.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{library}\NormalTok{(parallel)}
+
+
+\CommentTok{\# number of parallel workers}
+\NormalTok{n\_cores }\OtherTok{\textless{}{-}} \FunctionTok{detectCores}\NormalTok{() }\SpecialCharTok{{-}} \DecValTok{2}
+
+\CommentTok{\# split replicate indices into n\_cores roughly{-}equal chunks}
+\NormalTok{chunk\_id }\OtherTok{\textless{}{-}} \FunctionTok{cut}\NormalTok{(}\FunctionTok{seq\_len}\NormalTok{(nrep), n\_cores, }\AttributeTok{labels =} \ConstantTok{FALSE}\NormalTok{)}
+\NormalTok{chunk\_idx }\OtherTok{\textless{}{-}} \FunctionTok{split}\NormalTok{(}\FunctionTok{seq\_len}\NormalTok{(nrep), chunk\_id)}
+
+\NormalTok{sim\_dat\_parallel }\OtherTok{\textless{}{-}} \FunctionTok{mclapply}\NormalTok{(chunk\_idx, }\ControlFlowTok{function}\NormalTok{(idx) \{}
+    \FunctionTok{sim\_BDI\_spec}\NormalTok{(}\AttributeTok{la =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{la[idx], }\AttributeTok{mu =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{mu[idx], }\AttributeTok{g =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{g[idx], }
+                \AttributeTok{m\_prop =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{m\_prop[idx], }\AttributeTok{nu =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{nu[idx], }
+                \AttributeTok{tau =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{tau[idx], }\AttributeTok{xi =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{xi[idx], }
+                \AttributeTok{np =}\NormalTok{ np, }\AttributeTok{nstep =}\NormalTok{ nstep, }\AttributeTok{tmax =}\NormalTok{ tmax, }\AttributeTok{w =} \DecValTok{20}\NormalTok{)}
+\NormalTok{\}, }\AttributeTok{mc.cores =}\NormalTok{ n\_cores) }\SpecialCharTok{|\textgreater{}} 
+    \FunctionTok{do.call}\NormalTok{(rbind, }\AttributeTok{args =}\NormalTok{ \_)}
+
+\FunctionTok{rownames}\NormalTok{(sim\_dat\_parallel) }\OtherTok{\textless{}{-}} \ConstantTok{NULL}
 \end{Highlighting}
 \end{Shaded}
 
 Simulation outputs are analyzed in binned windows of timesteps, in this
-case \texttt{w\ =\ 100} steps in width. Bins are non-overlapping.
+case \texttt{w\ =\ 10} time units in width. Bins are non-overlapping.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{sim\_dat }\OtherTok{\textless{}{-}} \FunctionTok{filter}\NormalTok{(sim\_dat\_parallel, complete }\SpecialCharTok{==} \DecValTok{1}\NormalTok{)}
+
+
+
+\CommentTok{\# }
+\CommentTok{\# hist(sim\_dat$la {-} sim\_dat$mu)}
+\CommentTok{\# }
+\CommentTok{\# hist(sim\_dat\_parallel$la {-} sim\_dat\_parallel$mu)}
+\CommentTok{\# }
+\CommentTok{\# hist(pars$la {-} pars$mu)}
+
+\FunctionTok{nrow}\NormalTok{(sim\_dat) }\SpecialCharTok{/} \FunctionTok{nrow}\NormalTok{(sim\_dat\_parallel)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+[1] 0.3722313
+\end{verbatim}
 
 \section{Interpreting the simulation experiment}\label{sec-sim-res}
 
@@ -572,9 +653,29 @@ distribution of simulation results.}
 
 \begin{Shaded}
 \begin{Highlighting}[]
+\FunctionTok{logistic\_hist\_plot}\NormalTok{(sim\_dat, g }\SpecialCharTok{*}\NormalTok{ (}\DecValTok{1} \SpecialCharTok{+}\NormalTok{ m\_prop), }\AttributeTok{xlog =} \ConstantTok{TRUE}\NormalTok{, }
+          \AttributeTok{xlab =} \StringTok{"Disp"}\NormalTok{, }
+          \AttributeTok{ymin =} \DecValTok{0}\NormalTok{, }\AttributeTok{ymax =} \FloatTok{0.002}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ab_supp_files/figure-pdf/unnamed-chunk-2-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{logistic\_hist\_plot}\NormalTok{(sim\_dat, xi, }\AttributeTok{xlog =} \ConstantTok{FALSE}\NormalTok{, }
+          \AttributeTok{xlab =} \StringTok{"xi"}\NormalTok{, }
+          \AttributeTok{ymin =} \DecValTok{0}\NormalTok{, }\AttributeTok{ymax =} \FloatTok{0.002}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ab_supp_files/figure-pdf/unnamed-chunk-2-2.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
 \NormalTok{fig\_g }\OtherTok{\textless{}{-}} \FunctionTok{mutate}\NormalTok{(sim\_dat, }
                 \AttributeTok{growth\_bin =} \FunctionTok{cut}\NormalTok{(la }\SpecialCharTok{{-}}\NormalTok{ mu, }
-                                 \AttributeTok{breaks =} \FunctionTok{c}\NormalTok{(}\SpecialCharTok{{-}}\ConstantTok{Inf}\NormalTok{, }\SpecialCharTok{{-}}\DecValTok{2}\NormalTok{, }\DecValTok{0}\NormalTok{, }\DecValTok{2}\NormalTok{, }\ConstantTok{Inf}\NormalTok{), }
+                                 \AttributeTok{breaks =} \FunctionTok{c}\NormalTok{(}\SpecialCharTok{{-}}\ConstantTok{Inf}\NormalTok{, }\SpecialCharTok{{-}}\FloatTok{0.1}\NormalTok{, }\DecValTok{0}\NormalTok{, }\FloatTok{0.1}\NormalTok{, }\ConstantTok{Inf}\NormalTok{), }
                                  \AttributeTok{labels =} \FunctionTok{c}\NormalTok{(}\StringTok{"lo"}\NormalTok{, }\StringTok{"mid\_lo"}\NormalTok{, }\StringTok{"mid\_hi"}\NormalTok{, }\StringTok{"hi"}\NormalTok{))) }\SpecialCharTok{|\textgreater{}} 
     \FunctionTok{mutate}\NormalTok{(}\AttributeTok{growth\_bin =} \FunctionTok{factor}\NormalTok{(growth\_bin, }
                                \AttributeTok{levels =} \FunctionTok{c}\NormalTok{(}\StringTok{"hi"}\NormalTok{, }\StringTok{"mid\_hi"}\NormalTok{, }\StringTok{"mid\_lo"}\NormalTok{, }\StringTok{"lo"}\NormalTok{))) }\SpecialCharTok{|\textgreater{}} 
@@ -606,6 +707,11 @@ distribution of simulation results.}
 \end{Highlighting}
 \end{Shaded}
 
+\begin{verbatim}
+Warning: Removed 2 rows containing missing values or values outside the scale range
+(`geom_hex()`).
+\end{verbatim}
+
 \begin{figure}[H]
 
 {\centering \pandocbounded{\includegraphics[keepaspectratio]{ab_supp_files/figure-pdf/mk-fig-g-1.pdf}}
@@ -633,6 +739,12 @@ function of abundance with the below code:
 
 \begin{Shaded}
 \begin{Highlighting}[]
+\NormalTok{sim\_dat }\OtherTok{\textless{}{-}} \FunctionTok{filter}\NormalTok{(sim\_dat, }
+\NormalTok{                  mean\_pop\_size }\SpecialCharTok{\textgreater{}} \DecValTok{0}\NormalTok{) }\SpecialCharTok{|\textgreater{}} 
+    \FunctionTok{mutate}\NormalTok{(}\AttributeTok{log\_abund =} \FunctionTok{log}\NormalTok{(mean\_pop\_size))}
+
+\CommentTok{\# sim\_dat$log\_abund \textless{}{-} log(sim\_dat$mean\_pop\_size)}
+
 \NormalTok{sim\_mod }\OtherTok{\textless{}{-}} \FunctionTok{glmmTMB}\NormalTok{(speciation }\SpecialCharTok{\textasciitilde{}}\NormalTok{ log\_abund }\SpecialCharTok{+} \FunctionTok{I}\NormalTok{(log\_abund}\SpecialCharTok{\^{}}\DecValTok{2}\NormalTok{) }\SpecialCharTok{+}\NormalTok{ (}\DecValTok{1} \SpecialCharTok{|}\NormalTok{ sim\_id), }
                    \AttributeTok{family =}\NormalTok{ binomial, }\AttributeTok{data =}\NormalTok{ sim\_dat)}
 
@@ -650,7 +762,7 @@ The confidence interval for the quadratic term is far from 0:
 
 \begin{verbatim}
                     2.5 %     97.5 %   Estimate
-I(log_abund^2) -0.3109405 -0.2573601 -0.2841503
+I(log_abund^2) -0.5856335 -0.4432495 -0.5144415
 \end{verbatim}
 
 It should also be noted that the confidence interval for the quadratic
@@ -672,7 +784,7 @@ to create the visualization of speciation versus abundance.
 \CommentTok{\# base plot of simulation results}
 \NormalTok{sim\_fig\_base }\OtherTok{\textless{}{-}} \FunctionTok{logistic\_hist\_plot}\NormalTok{(sim\_dat, mean\_pop\_size, }\AttributeTok{xlog =} \ConstantTok{TRUE}\NormalTok{, }
           \AttributeTok{xlab =} \StringTok{"Abundance"}\NormalTok{, }
-          \AttributeTok{ymin =} \DecValTok{0}\NormalTok{, }\AttributeTok{ymax =} \FloatTok{0.002}\NormalTok{)}
+          \AttributeTok{ymin =} \DecValTok{0}\NormalTok{, }\AttributeTok{ymax =} \FloatTok{0.35}\NormalTok{)}
 
 
 
@@ -739,7 +851,7 @@ probability peaks can be calculated as
 
 \begin{verbatim}
 log_abund 
- 105.0223 
+ 115.4093 
 \end{verbatim}
 
 \begin{Shaded}
@@ -749,7 +861,7 @@ log_abund
 \end{Shaded}
 
 \begin{verbatim}
-[1]  88.85298 124.13402
+[1] 103.0865 129.2052
 \end{verbatim}
 
 \subsection{Assessing the interaction of abundance with simulation model
@@ -802,9 +914,35 @@ using the \emph{glmmTMB} package McGillycuddy et al. 2025).
                         \FunctionTok{scale}\NormalTok{(tot\_disp) }\SpecialCharTok{+} 
 \NormalTok{                        (}\DecValTok{1} \SpecialCharTok{|}\NormalTok{ sim\_id), }
                     \AttributeTok{family =}\NormalTok{ binomial, }\AttributeTok{data =}\NormalTok{ sim\_dat)}
+\end{Highlighting}
+\end{Shaded}
 
+\begin{verbatim}
+Warning in finalizeTMB(TMBStruc, obj, fit, h, data.tmb.old): Model convergence
+problem; non-positive-definite Hessian matrix. See vignette('troubleshooting')
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
 \NormalTok{disp\_ci }\OtherTok{\textless{}{-}} \FunctionTok{confint}\NormalTok{(disp\_mod)}
+\end{Highlighting}
+\end{Shaded}
 
+\begin{verbatim}
+Warning in sqrt(as.numeric(object$diag.cov.random)): NaNs produced
+\end{verbatim}
+
+\begin{verbatim}
+Warning in sqrt(diag(object$cov.fixed)): NaNs produced
+\end{verbatim}
+
+\begin{verbatim}
+Warning in sqrt(as.numeric(object$diag.cov.random)): NaNs produced
+Warning in sqrt(as.numeric(object$diag.cov.random)): NaNs produced
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
 \CommentTok{\# growth rate model}
 \NormalTok{growth\_mod }\OtherTok{\textless{}{-}} \FunctionTok{glmmTMB}\NormalTok{(speciation }\SpecialCharTok{\textasciitilde{}} 
 \NormalTok{                          (log\_abund }\SpecialCharTok{+} \FunctionTok{I}\NormalTok{(log\_abund}\SpecialCharTok{\^{}}\DecValTok{2}\NormalTok{)) }\SpecialCharTok{*}
@@ -916,108 +1054,6 @@ each arrow represent how the location of peak speciation probability
 would shift with an increase in the simulation model covariate.}
 
 \end{figure}%
-
-\subsection{Assessing the effect of binning window
-size}\label{sec-window}
-
-In the main analysis we use a bin window size of 100 time steps. Here we
-re-run the analysis with windows of 50 or 200 to evaluate the impact of
-window size. Supplementary Figure~\ref{fig-window} shows the
-intermediate abundance hump remains in the two alternative bin window
-sizes. As with the main analysis, the fact that the peak of the GLMM
-does not clearly align with the peak of the speciation histogram is both
-because the peak captures the proportion of speciating to non-speciating
-windows and because the model accounts for random effects.
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\CommentTok{\# run the simulation with different window sizes}
-\NormalTok{sim\_dat\_50 }\OtherTok{\textless{}{-}} \FunctionTok{sim\_BDI\_spec}\NormalTok{(}\AttributeTok{la =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{la, }\AttributeTok{mu =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{mu, }\AttributeTok{g =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{g, }
-                           \AttributeTok{m\_prop =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{m\_prop, }\AttributeTok{nu =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{nu, }
-                           \AttributeTok{tau =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{tau, }\AttributeTok{xi =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{xi, }
-                           \AttributeTok{np =}\NormalTok{ np, }\AttributeTok{nstep =}\NormalTok{ nstep, }\AttributeTok{w =} \DecValTok{50}\NormalTok{)}
-
-\NormalTok{sim\_dat\_200 }\OtherTok{\textless{}{-}} \FunctionTok{sim\_BDI\_spec}\NormalTok{(}\AttributeTok{la =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{la, }\AttributeTok{mu =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{mu, }\AttributeTok{g =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{g, }
-                            \AttributeTok{m\_prop =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{m\_prop, }\AttributeTok{nu =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{nu, }
-                            \AttributeTok{tau =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{tau, }\AttributeTok{xi =}\NormalTok{ pars}\SpecialCharTok{$}\NormalTok{xi, }
-                            \AttributeTok{np =}\NormalTok{ np, }\AttributeTok{nstep =}\NormalTok{ nstep, }\AttributeTok{w =} \DecValTok{200}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\CommentTok{\# wrapper function to combine plotting steps}
-\NormalTok{mk\_window\_plot }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(dat, }\AttributeTok{ymax =} \FloatTok{0.002}\NormalTok{) \{}
-    \CommentTok{\# add log abund}
-\NormalTok{    dat}\SpecialCharTok{$}\NormalTok{log\_abund }\OtherTok{\textless{}{-}} \FunctionTok{log}\NormalTok{(dat}\SpecialCharTok{$}\NormalTok{mean\_pop\_size)}
-    
-    \CommentTok{\# make model}
-\NormalTok{    mod }\OtherTok{\textless{}{-}} \FunctionTok{glmmTMB}\NormalTok{(speciation }\SpecialCharTok{\textasciitilde{}}\NormalTok{ log\_abund }\SpecialCharTok{+} \FunctionTok{I}\NormalTok{(log\_abund}\SpecialCharTok{\^{}}\DecValTok{2}\NormalTok{) }\SpecialCharTok{+}\NormalTok{ (}\DecValTok{1} \SpecialCharTok{|}\NormalTok{ sim\_id), }
-                   \AttributeTok{family =}\NormalTok{ binomial, }\AttributeTok{data =}\NormalTok{ dat)}
-    
-    \CommentTok{\# get pred and SE for plotting}
-\NormalTok{    pred }\OtherTok{\textless{}{-}} \FunctionTok{pred\_binom}\NormalTok{(mod) }\SpecialCharTok{|\textgreater{}} 
-        \FunctionTok{mutate}\NormalTok{(}\AttributeTok{abund =} \FunctionTok{exp}\NormalTok{(log\_abund))}
-    
-    \CommentTok{\# base plot}
-\NormalTok{    gp\_base }\OtherTok{\textless{}{-}} \FunctionTok{logistic\_hist\_plot}\NormalTok{(dat, mean\_pop\_size, }\AttributeTok{xlog =} \ConstantTok{TRUE}\NormalTok{, }
-                                  \AttributeTok{xlab =} \StringTok{"Abundance"}\NormalTok{, }
-                                  \AttributeTok{ymin =} \DecValTok{0}\NormalTok{, }\AttributeTok{ymax =}\NormalTok{ ymax)}
-    
-\NormalTok{    gp\_base }\SpecialCharTok{+} 
-        \FunctionTok{geom\_ribbon}\NormalTok{(}\AttributeTok{data =}\NormalTok{ pred, }
-                    \AttributeTok{mapping =} \FunctionTok{aes}\NormalTok{(abund, }
-                                  \AttributeTok{ymin =}\NormalTok{ fit }\SpecialCharTok{{-}} \DecValTok{2} \SpecialCharTok{*}\NormalTok{ se\_fit, }
-                                  \AttributeTok{ymax =}\NormalTok{ fit }\SpecialCharTok{+} \DecValTok{2} \SpecialCharTok{*}\NormalTok{ se\_fit), }
-                    \AttributeTok{fill =} \StringTok{"\#006B99"}\NormalTok{, }\AttributeTok{alpha =} \FloatTok{0.5}\NormalTok{,}
-                    \AttributeTok{inherit.aes =} \ConstantTok{FALSE}\NormalTok{) }\SpecialCharTok{+}
-        \FunctionTok{geom\_line}\NormalTok{(}\AttributeTok{data =}\NormalTok{ pred,}
-                  \AttributeTok{mapping =} \FunctionTok{aes}\NormalTok{(abund, fit), }
-                  \AttributeTok{color =} \StringTok{"\#006B99"}\NormalTok{, }
-                  \AttributeTok{linewidth =} \DecValTok{1}\NormalTok{,}
-                  \AttributeTok{inherit.aes =} \ConstantTok{FALSE}\NormalTok{)}
-    
-\NormalTok{\}}
-
-
-\CommentTok{\# make plots for each window size}
-\NormalTok{w50 }\OtherTok{\textless{}{-}} \FunctionTok{mk\_window\_plot}\NormalTok{(sim\_dat\_50, }\AttributeTok{ymax =} \FloatTok{0.00008}\NormalTok{) }\SpecialCharTok{+}
-    \FunctionTok{facet\_grid}\NormalTok{(}\AttributeTok{cols =} \FunctionTok{vars}\NormalTok{(w), }
-               \AttributeTok{labeller =} \FunctionTok{as\_labeller}\NormalTok{(}\FunctionTok{c}\NormalTok{(}\StringTok{\textasciigrave{}}\AttributeTok{50}\StringTok{\textasciigrave{}} \OtherTok{=} \StringTok{"window = 50"}\NormalTok{)))}
-
-\NormalTok{w200 }\OtherTok{\textless{}{-}} \FunctionTok{mk\_window\_plot}\NormalTok{(sim\_dat\_200, }\AttributeTok{ymax =} \FloatTok{0.02}\NormalTok{) }\SpecialCharTok{+}
-    \FunctionTok{ylab}\NormalTok{(}\StringTok{""}\NormalTok{) }\SpecialCharTok{+}
-    \FunctionTok{theme}\NormalTok{(}\AttributeTok{axis.title.y =} \FunctionTok{element\_blank}\NormalTok{()) }\SpecialCharTok{+}
-    \FunctionTok{facet\_grid}\NormalTok{(}\AttributeTok{cols =} \FunctionTok{vars}\NormalTok{(w), }
-               \AttributeTok{labeller =} \FunctionTok{as\_labeller}\NormalTok{(}\FunctionTok{c}\NormalTok{(}\StringTok{\textasciigrave{}}\AttributeTok{200}\StringTok{\textasciigrave{}} \OtherTok{=} \StringTok{"window = 200"}\NormalTok{)))}
-
-
-\CommentTok{\# combine individual plots}
-\FunctionTok{plot\_grid}\NormalTok{(w50, w200, }\AttributeTok{rel\_widths =} \FunctionTok{c}\NormalTok{(}\FloatTok{1.05}\NormalTok{, }\DecValTok{1}\NormalTok{))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{figure}[H]
-
-\centering{
-
-\pandocbounded{\includegraphics[keepaspectratio]{ab_supp_files/figure-pdf/fig-window-1.pdf}}
-
-}
-
-\caption{\label{fig-window}Effect of window size on relationship between
-abundance and full speciation within a window. In both cases of window
-size = 50 or 200, a mid-abundance hump in speciation probability is
-observed.}
-
-\end{figure}%
-
-One thing to note in Supplementary Figure~\ref{fig-window} is the
-difference in y-axis limits. This difference in limits reflects the fact
-that in smaller windows, the probability of encountering a speciation
-event is smaller, so the probability of full speciation (the y-axis) is
-overall lower in the \texttt{window\ =\ 50} panel compared to the
-\texttt{window\ =\ 200} panel.
 
 \section{Analyzing abundance and richness of arthropod genera in
 Hawai`i}\label{sec-bgeom}
