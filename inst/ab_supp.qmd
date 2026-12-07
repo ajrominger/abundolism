@@ -122,7 +122,7 @@ par_range <- data.frame(
 # fixed params
 np <- 10
 nstep <- 50000
-tmax <- 80
+tmax <- 200
 
 # number of simulation replicates
 nrep <- 10000
@@ -172,12 +172,31 @@ pars <- sapply(par_range$param, function(p) {
 # replace lambda and mu so the are close to same value, otherwise if la >> mu
 # we get a runaway simulation
 
+
+
+
+
 pars[, c("la", "mu")] <- rcorunif(
     nrow(pars), 2, 0.95, 
     min = par_range[par_range$param == "la", "min"],
     max = par_range[par_range$param == "la", "max"]
 )
 
+
+sample_la_mu <- function(n, r_min, r_max, la_mu_lo, la_mu_hi) {
+    r <- runif(n, r_min, r_max)
+    m_lo <- la_mu_lo + abs(r) / 2
+    m_hi <- la_mu_hi - abs(r) / 2
+    m <- runif(n, m_lo, m_hi)
+    la <- m + r / 2
+    mu <- m - r / 2
+    cbind(la, mu)
+}
+
+
+ggplot(sample_la_mu(1000, r_min = -0.25, r_max = 0.25, la_mu_lo = 0.1, la_mu_hi = 1), 
+       aes(la, mu)) +
+    geom_point()
 ```
 
 With those parameters sampled, we can now run the simulation, one realization for each parameter combination. For details on inputs and outputs of the simulation function `sim_BDI_spec` see the help documentation accessible with `?sim_BDI_spec`.
@@ -223,7 +242,7 @@ sim_dat_parallel <- mclapply(chunk_idx, function(idx) {
     sim_BDI_spec(la = pars$la[idx], mu = pars$mu[idx], g = pars$g[idx], 
                 m_prop = pars$m_prop[idx], nu = pars$nu[idx], 
                 tau = pars$tau[idx], xi = pars$xi[idx], 
-                np = np, nstep = nstep, tmax = tmax, w = 20)
+                np = np, nstep = nstep, tmax = tmax, w = 10)
 }, mc.cores = n_cores) |> 
     do.call(rbind, args = _)
 
@@ -271,7 +290,7 @@ Now we can visually inspect the results. Our main purpose is to study how abunda
 fig_la_mu <- mutate(sim_dat, 
                     disp_bin = cut(g * (1 + m_prop), 
                                    breaks = c(-Inf, 0.33, 0.66, Inf))) |> 
-    ggplot(aes(la - mu, mean_pop_size)) +
+    ggplot(aes(la - mu, pop_size)) +
     geom_hex() +
     facet_grid(
         cols = vars(speciation), 
