@@ -6,3 +6,7 @@
 .Rbuildignore
 inst/ab_supp_cache
 inst/abundolism_cache
+*.docx
+inst/*_cache/
+inst/*_files/
+.Rproj.user/
