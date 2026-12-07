@@ -4,7 +4,7 @@
 \alias{sim_BDI_spec}
 \title{Simulate a birth-death-speciation model}
 \usage{
-sim_BDI_spec(la, mu, g, m_prop, nu, tau, xi, np, nstep, w)
+sim_BDI_spec(la, mu, g, m_prop, nu, tau, xi, np, nstep, tmax, w)
 }
 \arguments{
 \item{la}{vector of bird rates}
@@ -24,9 +24,13 @@ full speciation}
 
 \item{np}{number of local populations in the meta population}
 
-\item{nstep}{scalar, number of simulation steps}
+\item{nstep}{scalar, number of simulation steps to use in attempt to reach
+either speciation or \code{tmax} (acts as precaution against
+excessively long loops)}
 
-\item{w}{scalar, number of simulation steps in window for sliding average}
+\item{tmax}{scalar, stop simulation runs at this clock time}
+
+\item{w}{scalar, width of clock time window for sliding average}
 }
 \value{
 a data.frame with columns for input parameter values and output
@@ -46,6 +50,10 @@ results
 \item \code{mean_pop_size}: the mean population size across all time steps and
 populations
 \item \code{speciation}: 0 (no speciation) or 1 (yes speciation)
+\item \code{complete}: 1 if the run reached full speciation or \code{tmax} within
+\code{nstep}, 0 if it ran out of \code{nstep} first (in which case
+\code{mean_pop_size} is just the final observed pop size, not
+a window average, and there is only one row for that sim)
 }
 }
 \description{

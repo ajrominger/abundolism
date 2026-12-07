@@ -31,8 +31,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // sim_spec_abund
-Rcpp::List sim_spec_abund(const arma::vec& la, const arma::vec& mu, const arma::vec& g, const arma::vec& m_prop, const arma::vec& nu, const arma::vec& tau, const arma::vec& xi, int np, int nstep);
-RcppExport SEXP _abundolism_sim_spec_abund(SEXP laSEXP, SEXP muSEXP, SEXP gSEXP, SEXP m_propSEXP, SEXP nuSEXP, SEXP tauSEXP, SEXP xiSEXP, SEXP npSEXP, SEXP nstepSEXP) {
+Rcpp::List sim_spec_abund(const arma::vec& la, const arma::vec& mu, const arma::vec& g, const arma::vec& m_prop, const arma::vec& nu, const arma::vec& tau, const arma::vec& xi, int np, double tmax, int nstep);
+RcppExport SEXP _abundolism_sim_spec_abund(SEXP laSEXP, SEXP muSEXP, SEXP gSEXP, SEXP m_propSEXP, SEXP nuSEXP, SEXP tauSEXP, SEXP xiSEXP, SEXP npSEXP, SEXP tmaxSEXP, SEXP nstepSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -44,15 +44,16 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::vec& >::type tau(tauSEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type xi(xiSEXP);
     Rcpp::traits::input_parameter< int >::type np(npSEXP);
+    Rcpp::traits::input_parameter< double >::type tmax(tmaxSEXP);
     Rcpp::traits::input_parameter< int >::type nstep(nstepSEXP);
-    rcpp_result_gen = Rcpp::wrap(sim_spec_abund(la, mu, g, m_prop, nu, tau, xi, np, nstep));
+    rcpp_result_gen = Rcpp::wrap(sim_spec_abund(la, mu, g, m_prop, nu, tau, xi, np, tmax, nstep));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
     {"_abundolism_check_spec", (DL_FUNC) &_abundolism_check_spec, 9},
-    {"_abundolism_sim_spec_abund", (DL_FUNC) &_abundolism_sim_spec_abund, 9},
+    {"_abundolism_sim_spec_abund", (DL_FUNC) &_abundolism_sim_spec_abund, 10},
     {NULL, NULL, 0}
 };
 

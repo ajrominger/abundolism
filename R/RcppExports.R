@@ -5,7 +5,7 @@ check_spec <- function(la, mu, g, m_prop, nu, tau, xi, np, nstep) {
     .Call(`_abundolism_check_spec`, la, mu, g, m_prop, nu, tau, xi, np, nstep)
 }
 
-sim_spec_abund <- function(la, mu, g, m_prop, nu, tau, xi, np, nstep) {
-    .Call(`_abundolism_sim_spec_abund`, la, mu, g, m_prop, nu, tau, xi, np, nstep)
+sim_spec_abund <- function(la, mu, g, m_prop, nu, tau, xi, np, tmax, nstep) {
+    .Call(`_abundolism_sim_spec_abund`, la, mu, g, m_prop, nu, tau, xi, np, tmax, nstep)
 }
 
