@@ -1,0 +1,101 @@
+---
+title: "Response to reviewers"
+format: pdf
+---
+
+
+## Recommendation by the Subject Editor (Dr. Meike Wittmann)
+
+Thank you very much for the revised version of your manuscript. Reviewer 1 has re-reviewed the paper in detail and I have re-read it as well. Reviewer 2 was not available to re-assess the paper, but I have considered your revision also in light of their comments. Your paper has improved a lot, but there are still substantial concerns about the validity of the approach. I would like to give you another chance to address these concerns if you wish, but want to be open that there is a chance that we have to reject this paper ultimately in case the changes are not convincing in the next round.
+
+::: {.callout-note icon=false}
+## Response 
+
+We are grateful to the editor, Dr. Wittmann, and Reviewer 1 for their detailed feedback. We respond to each point below.
+:::
+
+
+
+- Reviewer 1 has concerns about a potential error in the code which could substantially affect the results.
+
+::: {.callout-note icon=false}
+## Response 
+
+This was indeed an issue and we are grateful for its discovery by Reviewer 1. We have fixed it and discuss the consequences in response to Reviewer 1's comment below. In brief: the erroneous re-initialization of waiting time had the effect of stochastically shortening the effective wait time to full speciation for some, but not all, simulation runs. Because this shortening was not systematic, fixing the bug did not sway the results in any particular direction.
+
+:::
+
+- Regarding additional waiting time to full speciation after a dispersal event, I share the reviewer's concerns and also agree that your current setup is not consistent with the one-migrant-per-generation rule.
+
+::: {.callout-note icon=false}
+## Response 
+
+More detail is again provided below in response to Reviewer 1, but in short, we agree and have implemented a change.
+
+:::
+
+- Your stopping condition is still potentially biasing the results. Only after reading the reviewer's 3rd point and looking again at the relevant parts of your paper, I realized that your stopping condition is apparently in terms of Gillespie iterations and not "clock time". Since you want to compare the proportions of full speciation between populations with different density, it appears critical that populations with different density are given the same time to complete speciation. But there are more Gillespie iterations in large populations and so large populations have less time. See also the reviewer's comment 3. Please adjust this so that all simulations are stopped at the same "clock time".
+
+
+::: {.callout-note icon=false}
+## Response 
+
+Simulations are now stopped based on clock time, not Gillespie iteration. More detail provided below.
+
+:::
+
+- Regarding the windowing approach, I think it can potentially solve the problem that the "period over which abundance is estimated depends directly on the response variable itself" (reviewer 2's original comment 1), but not in its current form. There is the problem again of windows having different length in terms of clock time (reviewer 1's comment 3), but if I understood correctly, you also seem to pool all windows for the analyses. Thus the problem remains that simulations that run for longer because there is no speciation contain windows at later times where population sizes are potentially larger (or just different). I think this can contribute to producing the descending arm. To fix these problems, I think you have to delineate the windows based on clock time, not Gillespie algorithms, as pointed out by the reviewer, and you can only really compare windows at the same time with each other. Maybe this can be done by including window time as additional predictor into the GLMM and thus controlling for its effect.
+
+::: {.callout-note icon=false}
+## Response 
+
+We have retrained the windowing approach (though now using clock time and not Gillespie iteration) but substantially revised how we analyze windows. The issue with stopping conditions was one of right censoring---we did not observe whether some runs would have eventually speciated because we stopped the simulation before speciation occurred. Stopping either based on Gillespie iteration or based on clock time would have produced this issue. The solution is to use formal methods from survival analysis to deal with these right censored data. Here "survival" is taken to mean not speciating and we model the "risk" of speciating. Survival analysis also deals with the issue that windows at different clock times cannot be directly compared (as the editor points out) because earlier windows inevitably have a lower chance of containing a speciation event. Survival analysis models how the speciation hazard rate changes through time and in response to explanatory variables (namely abundance, but also the simulation model parameters as covariates). The text now details how we apply survival analysis (lines fooo) and presents revised results based on this new survival analysis (lines fooo). Our findings are qualitatively unchanged, specifically we still find strong evidence for a mid-abundance peak in speciation probability.
+
+:::
+
+- Reading your model description I was confused whether incipient speciation can only occur if a patch has before been empty and is newly colonized (as suggested by L143-145) or at any time (as suggested by Fig. 1 and the rates given in Supplement S2).
+
+- I still find part of the last paragraph, in particular L467-472 quite strongly worded. It makes it sound like including assumptions that one species is a dominant competitor over other species are inherently amoral and unnecessary. But actually these assumptions are an important part of many ecological and evolutionary arguments because species sometimes do outcompete other species at least at certain places or times. Maybe for your particular question, assumptions of competitive differences are not needed, but that doesn't mean they are not important elsewhere in ecology and evolution. I think there is a big difference between using arguments of competitive dominance to think about interactions between species in animal or plant communities and using such arguments to talk about interaction between different people within our human species, which clearly we should not do.
+
+
+Some further small points that I noticed:
+
+- L106: Figure 1 should be in parentheses.
+
+- L176: Can the individual go back to the same patch where it came from?
+
+- Fig. 2: Does the right panel show just windows in which a speciation occurs or all windows for those simulation runs in which a speciation happens at the end?
+
+- L366: Why is the quadratic term positive? Shouldn't it be negative for such a hump-shaped relationship?
+
+- Fig. 6 caption: "dark a purple point" -> "a dark purple point"
+
+- L406-408: Aren't such phenomena what you wanted to prevent with the windowing approach?
+
+- L466: "one" -> "ones"
+
+- Again: Please check your references for proper capitalization e.g. of names and places in titles, journal names etc.
+
+
+Reviewer(s)' Comments to Author:
+Reviewer: 1
+
+Comments to the Author
+I thank the authors for a thorough revision and a detailed response. The model is now described much more clearly, the early-stopping problem raised by the editor and both reviewers is now addressed with a windowed analysis, and the explicit statement that the model concerns the probability of a first speciation event (L438–441) is welcome. The concluding paragraph has also been shortened and moderated.
+
+Nevertheless, I am not yet able to accept the central theoretical result. While checking the revised analyses against the code made available for review, I found what appears to be an initialization error. It would allow full speciation without the waiting time τ, and it could generate a large share of the reported speciation events (comment 1). Additionally, the setback rule as specified does not make swamping stronger in larger populations (comment 2), and the new windowing scheme introduces an exposure-time confound that can by itself produce the descending arm (comment 3).
+
+1. In src/sim_spec_abund.cpp (the C++ routine called by sim_BDI_spec() in the repository linked in S1), the vector that holds the waiting time to full speciation is reset at the start of each replicate with stau.zeros(), whereas the pure-R reference implementation (R/r_sim.R) uses stau <- rep(tau[r], np). In the C++ code, stau is set to τ only for patches that are empty at the end of an iteration. In the first iteration only immigration from the source pool is possible, so the patch that receives the first immigrant keeps stau = 0 for as long as it does not go extinct. If an incipient speciation event then occurs in that patch, s is set to the sojourn time (> 0) and the test s > stau is satisfied in the same iteration. The incipient species therefore becomes a full species instantly, with no waiting time τ and no opportunity for immigration to delay it.
+
+If this reading of the code is correct, the consequence is not minor. In the first-founded patch, “full speciation” reduces to an incipient event (at rate νni) occurring before that patch goes extinct; τ, ξ and immigration play no role. In a growing population this can happen shortly after the start of a run, long before τ (≥ 20) time units could have elapsed, at whatever abundance the founding population has reached by then. Speciation events generated in this way could account for much of the reported relationship between abundance and speciation (Figs 4–5). That relationship would then reflect how quickly a single, growing, first-founded population experiences its first incipient event before it goes extinct, not protracted speciation under dispersal. This would also be consistent with several results that are currently given mechanistic interpretations: the absence of any effect of τ (L350–351, L357, L403–404), and the positive effects of ν and λ − μ together with the shifts they cause in the peak (L348–349, L355–356, L409–416). The code used for the revised analyses is not in the repository, so I cannot tell whether the same initialization is used there. I may also have misread the code.
+
+2. The verbal mechanism explains that larger populations produce more dispersers and therefore swamp incipient differentiation more strongly. Rule 5 does not produce this. Consider a patch i with ni individuals in a metapopulation of np patches with total size N. Immigrants from the source pool arrive at rate γ/np, and immigrants from other patches arrive at rate mpropγN/np (recipients are chosen uniformly). Each immigrant adds ξ/ni to the waiting time. The expected increase in the waiting time per unit time is therefore
+si ≈ (ξ/ni) (γ/np + mpropγN/np) = γξ/(npni) + mpropγξ (N̄/ni),   where N̄ = N/np.
+For a patch of typical size (ni ≈ N̄), this is γξ/(npni) + mpropγξ. The local-dispersal term does not depend on abundance, and the source-pool term declines with abundance. The speciation clock advances at rate 1 regardless of ni. An incipient species therefore completes speciation after roughly τ/(1 − si) time units if si < 1, and never if si ≥ 1, and in neither case does si increase with abundance. The rise in the number of immigrants with abundance is exactly offset by the 1/ni scaling. Under this rule, larger populations should be no more swamped than smaller ones, and if anything less. The statement at L383–384 that the transition from incipient to full speciation is fastest at low abundance is therefore the reverse of what Rule 5 implies, because the per-immigrant setback ξ/ni is largest in small populations.
+
+This point relates to the editor's comment. The one-migrant-per-generation result is that differentiation depends on Nm, the number of migrants, and not on the migrant fraction m. In Wright's island model, each migrant shifts allele frequencies by about 1/N. Drift, the differentiating force, also acts at a rate of about 1/N, so FST ≈ 1/(1 + 4Nm). In the present model, the differentiating force (the clock) does not depend on ni. The ξ/ni rule therefore makes homogenization depend on the migrant fraction, which is the opposite of the result cited in its support (L149–154 and the response to the editor). Two rules would be consistent with the Nm logic: a constant setback per migrant, or a ξ/ni setback combined with a divergence clock that slows with ni, as in drift-driven divergence. Under either rule, swamping increases with abundance, as the verbal argument requires. I therefore ask again that the authors (i) show the realised setback per unit time as a function of abundance, or derive it as above, and (ii) present results under at least one alternative rule. The prediction in the response that a constant ξ would “exacerbate a hump” has not been tested, and the change requires a single line of code.
+
+3. I appreciate the windowing approach. However, windows are defined as a fixed number of Gillespie iterations (L226–229; S3.1). The real time spanned by one iteration is exponentially distributed with rate R ≈ γ + N(λ + μ + ν + mpropγ), so the duration of a window scales roughly as 1/N. Across the range of abundances in Fig. 2 (about 1 to 104), window durations therefore differ by several orders of magnitude. For example, with a total abundance of 1,000 and λ + μ ≈ 4 (the midpoint of the sampled ranges), R ≈ 4,000. A 100-iteration window then spans about 0.025 time units, and a whole run of 10,000 iterations about 2.5 time units. Full speciation requires at least τ = 20–200 time units. The probability of a speciation event in a window is therefore lower at high abundance for a purely mechanical reason: high-abundance windows contain very little time. This alone can generate a descending arm. The same constraint applies to whole runs. With constant λ > μ, populations grow without bound (L330), and each run is capped at 10,000 iterations, so these runs reach high abundance but cover little real time. Abundance is therefore not only an emergent property, as the response argues. In this design, it is also confounded with the amount of simulated time available for the process under study.
+
+4. In S4.2, the covariates interact with log_abund and I(log_abund^2), and log abundance is not centred. The “estimated effect” of each covariate in Fig. 5 is therefore its effect at log abundance = 0, i.e. at a mean of one individual in the whole metapopulation, where speciation essentially never occurs. Statements such as “after accounting for abundance, τ … and combined dispersal rate … have no significant impact” (L349–351), and the Discussion that builds on them (L401–408), do not follow from these estimates. Please centre log abundance (e.g. at the estimated peak) or report average marginal effects, and show the interaction terms. The “combined dispersal rate”, γ(1 + mprop), adds two quantities in different units: the total (not per-capita) immigration rate from the source pool, γ, and the per-capita local emigration rate, mpropγ. Because mprop ≤ 0.1, the covariate is almost entirely γ. It therefore hardly represents the per-capita local dispersal through which abundance is hypothesized to act, even though L403–404 calls it “per capita dispersal”. Please analyze γ and mpropγ separately.
+
