@@ -114,14 +114,14 @@ Simulation parameters are drawn from uniform distributions with the following mi
 
 par_range <- data.frame(
     param = c("la", "mu", "g", "m_prop", "nu", "tau", "xi"), 
-    min   = c(0.1,  0.1,  0.5,    0,     0.01,  30,   0.1), 
-    max   = c(1,    1,    2,    0.5,     0.5,   50,   1)
+    min   = c(0.1,  0.1,  0.5,    0.25,   0.01,  15,   0.1), 
+    max   = c(1,    1,    2,    0.75,     0.5,   30,   1)
 )
 
 
 # fixed params
 np <- 10
-nstep <- 50000
+nstep <- 100000
 tmax <- 200
 
 # number of simulation replicates
@@ -156,6 +156,18 @@ rcorunif <- function(n, m, r, min = 0, max = 1) {
         })
 }
 
+# function to sample lambda and mu so that r = lambda - mu is constrained
+# to specified bounds; assumes min and max for la and mu are same across params
+sample_la_mu <- function(n, r_min, r_max, la_mu_lo, la_mu_hi) {
+    r <- runif(n, r_min, r_max)
+    m_lo <- la_mu_lo + abs(r) / 2
+    m_hi <- la_mu_hi - abs(r) / 2
+    m <- runif(n, m_lo, m_hi)
+    la <- m + r / 2
+    mu <- m - r / 2
+    cbind(la, mu)
+}
+
 
 set.seed(123)
 
@@ -172,31 +184,20 @@ pars <- sapply(par_range$param, function(p) {
 # replace lambda and mu so the are close to same value, otherwise if la >> mu
 # we get a runaway simulation
 
+# pars[, c("la", "mu")] <- rcorunif(
+#     nrow(pars), 2, 0.95,
+#     min = par_range[par_range$param == "la", "min"],
+#     max = par_range[par_range$param == "la", "max"]
+# )
 
-
-
-
-pars[, c("la", "mu")] <- rcorunif(
-    nrow(pars), 2, 0.95, 
-    min = par_range[par_range$param == "la", "min"],
-    max = par_range[par_range$param == "la", "max"]
+pars[, c("la", "mu")] <- sample_la_mu(
+    nrow(pars),
+    r_min = -0.3,
+    r_max = 0.3,
+    la_mu_lo = par_range[par_range$param == "la", "min"],
+    la_mu_hi = par_range[par_range$param == "la", "max"]
 )
 
-
-sample_la_mu <- function(n, r_min, r_max, la_mu_lo, la_mu_hi) {
-    r <- runif(n, r_min, r_max)
-    m_lo <- la_mu_lo + abs(r) / 2
-    m_hi <- la_mu_hi - abs(r) / 2
-    m <- runif(n, m_lo, m_hi)
-    la <- m + r / 2
-    mu <- m - r / 2
-    cbind(la, mu)
-}
-
-
-ggplot(sample_la_mu(1000, r_min = -0.25, r_max = 0.25, la_mu_lo = 0.1, la_mu_hi = 1), 
-       aes(la, mu)) +
-    geom_point()
 ```
 
 With those parameters sampled, we can now run the simulation, one realization for each parameter combination. For details on inputs and outputs of the simulation function `sim_BDI_spec` see the help documentation accessible with `?sim_BDI_spec`.
@@ -239,10 +240,12 @@ chunk_id <- cut(seq_len(nrep), n_cores, labels = FALSE)
 chunk_idx <- split(seq_len(nrep), chunk_id)
 
 sim_dat_parallel <- mclapply(chunk_idx, function(idx) {
-    sim_BDI_spec(la = pars$la[idx], mu = pars$mu[idx], g = pars$g[idx], 
-                m_prop = pars$m_prop[idx], nu = pars$nu[idx], 
-                tau = pars$tau[idx], xi = pars$xi[idx], 
-                np = np, nstep = nstep, tmax = tmax, w = 10)
+    out <- sim_BDI_spec(la = pars$la[idx], mu = pars$mu[idx], g = pars$g[idx],
+                        m_prop = pars$m_prop[idx], nu = pars$nu[idx],
+                        tau = pars$tau[idx], xi = pars$xi[idx],
+                        np = np, nstep = nstep, tmax = tmax, w = 10)
+    out$sim_id <- idx[out$sim_id]
+    out
 }, mc.cores = n_cores) |> 
     do.call(rbind, args = _)
 
@@ -254,7 +257,7 @@ Simulation outputs are analyzed in binned windows of timesteps, in this case `w 
 
 
 ```{r}
-sim_dat <- filter(sim_dat_parallel, complete == 1)
+# sim_dat <- filter(sim_dat_parallel, complete == 1)
 
 
 
@@ -265,15 +268,17 @@ sim_dat <- filter(sim_dat_parallel, complete == 1)
 # 
 # hist(pars$la - pars$mu)
 
-nrow(sim_dat) / nrow(sim_dat_parallel)
+# nrow(sim_dat) / nrow(sim_dat_parallel)
+
+sim_dat <- sim_dat_parallel
 ```
 
 ## Interpreting the simulation experiment {#sec-sim-res}
 
-Now we can visually inspect the results. Our main purpose is to study how abundance relates to speciation in this model, but first we check other relationships to ensure the model behaves as expected. In particular, abundance should be larger when $\lambda > \mu$ and smaller when $\lambda < \mu$, supported primarily by immigration. When $\lambda > \mu$ populations will grow indefinitely. When birth and death rates are equal ($\lambda = \mu$) the population could crash or expand depending on small random fluctuations and random immigration. The figure below shows exactly this pattern. Smaller abundances for $\lambda > \mu$ likely correspond to time bin windows earlier in the simulation as well as those that stochastically drifted to smaller sizes.
+Now we can visually inspect the results. Our main purpose is to study how abundance relates to speciation in this model, but first we check other relationships to ensure the model behaves as expected. In particular, abundance should be larger when $\lambda > \mu$ and smaller when $\lambda < \mu$, supported primarily by immigration. When $\lambda > \mu$ populations will grow indefinitely. When birth and death rates are equal ($\lambda = \mu$) the population could crash or expand depending on small random fluctuations and random immigration. @fig-mk-la-mu shows exactly this pattern. Smaller abundances for $\lambda > \mu$ likely correspond to time bin windows earlier in the simulation as well as those that stochastically drifted to smaller sizes.
 
 ```{r}
-#| label: mk-fig-la-mu
+#| label: fig-mk-la-mu
 #| fig-width: 5
 #| fig-height: 3
 #| dependson: [run-sim]
@@ -287,7 +292,21 @@ Now we can visually inspect the results. Our main purpose is to study how abunda
 #|     distribution of simulation results.
 
 
-fig_la_mu <- mutate(sim_dat, 
+foo <- group_by(sim_dat, sim_id) |> 
+    mutate(wmax = max(stop)) |> 
+    filter(wmax >= 100 | speciation == 1) |> 
+    ungroup()
+
+boo <- sim_dat
+sim_dat <- foo
+
+ggplot(filter(sim_dat, sim_id <= 6), aes(start, pop_size, color = la)) +
+    geom_point() +
+    facet_wrap(vars(sim_id)) +
+    scale_color_viridis_c()
+
+
+fig_la_mu <- mutate(foo, 
                     disp_bin = cut(g * (1 + m_prop), 
                                    breaks = c(-Inf, 0.33, 0.66, Inf))) |> 
     ggplot(aes(la - mu, pop_size)) +
@@ -308,7 +327,11 @@ fig_la_mu
 
 
 ```{r}
-logistic_hist_plot(sim_dat, g * (1 + m_prop), xlog = TRUE, 
+logistic_hist_plot(sim_dat, g, xlog = TRUE, 
+          xlab = "Disp", 
+          ymin = 0, ymax = 0.002)
+
+logistic_hist_plot(sim_dat, g * m_prop, xlog = TRUE, 
           xlab = "Disp", 
           ymin = 0, ymax = 0.002)
 
@@ -336,11 +359,12 @@ logistic_hist_plot(sim_dat, xi, xlog = FALSE,
 #|     neighborhood in order to more clearly show the 
 #|     distribution of simulation results.
 
+sim_dat$mean_pop_size <- sim_dat$pop_size
 
 fig_g <- mutate(sim_dat, 
                 growth_bin = cut(la - mu, 
-                                 breaks = c(-Inf, -0.1, 0, 0.1, Inf), 
-                                 labels = c("lo", "mid_lo", "mid_hi", "hi"))) |> 
+                                 breaks = c(-Inf, 0, Inf), 
+                                 labels = c("mid_lo", "mid_hi"))) |> 
     mutate(growth_bin = factor(growth_bin, 
                                levels = c("hi", "mid_hi", "mid_lo", "lo"))) |> 
     ggplot(aes(g * (1 + m_prop), mean_pop_size)) +
@@ -350,10 +374,8 @@ fig_g <- mutate(sim_dat,
                scales = "free_y",
                labeller = as_labeller(c(`0` = "No~speciation", 
                                         `1` = "Yes~speciation", 
-                                        lo = "\"-2\">=lambda - mu", 
-                                        mid_lo = "0 >= lambda - mu~\"> -2\"",
-                                        mid_hi = "2 >= lambda - mu~\"> 0\"",
-                                        hi = "lambda - mu > 2"), 
+                                        mid_lo = "0 >= lambda - mu",
+                                        mid_hi = "lambda - mu~\"> 0\""), 
                                       label_parsed)) +
     scale_y_log10(limits = function(y) {
         if(max(y) < 10) {
@@ -369,7 +391,6 @@ fig_g <- mutate(sim_dat,
 
 fig_g
 ```
-
 
 
 ### Evaluating the relationship between abundance and speciation {#sec-sim-mod}
