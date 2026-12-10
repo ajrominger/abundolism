@@ -48,6 +48,11 @@
 sim_BDI_spec <- function(la, mu, g, m_prop, nu, tau, xi, np, nstep, tmax, w) {
     raw_sim <- sim_spec_abund(la, mu, g, m_prop, nu, tau, xi, np, tmax, nstep)
 
+    # browser()
+    #
+    # as.data.frame(raw_sim[[6]]) |> ggplot(aes(V5, V2)) + geom_point()
+    #
+
     sim <- lapply(seq_along(raw_sim), function(i) {
         x <- raw_sim[[i]]
         n <- nrow(x)
@@ -64,7 +69,7 @@ sim_BDI_spec <- function(la, mu, g, m_prop, nu, tau, xi, np, nstep, tmax, w) {
             sim_id = i,
             start = win$start,
             stop = win$stop,
-            pop_size = win$pop_size,
+            mean_pop_size = win$pop_size,
             speciation = win$speciation,
             la = la[i], mu = mu[i], g = g[i],
             m_prop = m_prop[i], nu = nu[i],
@@ -144,10 +149,10 @@ sim_BDI_spec <- function(la, mu, g, m_prop, nu, tau, xi, np, nstep, tmax, w) {
 
 
 
-#' helper function to collapse one replicate's per-step trajectory into
-#' fixed-width clock-time windows anchored at the end of the run.
-#' Uses time-weighted mean population size in each window.
-#'
+# helper function to collapse one replicate's per-step trajectory into
+# fixed-width clock-time windows anchored at the end of the run.
+# Uses time-weighted mean population size in each window.
+
 #' @param t0 vector of initial times for each simulation step
 #' @param t1 vector of end times for each simulation step
 #' @param pop_size vector of simulation output population sizes
