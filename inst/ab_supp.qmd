@@ -43,9 +43,11 @@ The following R computing environment is used for all simulations and analyses:
 
 library(abundolism)
 library(dplyr)
+library(tidyr)
 library(ggplot2)
 library(ggpointdensity)
 library(cowplot)
+library(ggh4x)
 library(knitr)
 library(glmmTMB)
 library(parallel)
@@ -123,6 +125,7 @@ par_range <- data.frame(
 np <- 10
 nstep <- 100000
 tmax <- 200
+window_size <- 10
 
 # number of simulation replicates
 nrep <- 10000
@@ -200,37 +203,12 @@ pars[, c("la", "mu")] <- sample_la_mu(
 
 ```
 
-With those parameters sampled, we can now run the simulation, one realization for each parameter combination. For details on inputs and outputs of the simulation function `sim_BDI_spec` see the help documentation accessible with `?sim_BDI_spec`.
-
-```{r}
-#| label: run-sim
-#| cache: true
-#| dependson: [par-range, par-sample]
-
-# now run the simulation
-# sim_dat <- sim_BDI_spec(la = pars$la, mu = pars$mu, g = pars$g, 
-#                         m_prop = pars$m_prop, nu = pars$nu, 
-#                         tau = pars$tau, xi = pars$xi, 
-#                         np = np, nstep = nstep, tmax = 100, w = 100)
-
-```
-
-Running `nrep` replicates serially can be slow, so we also provide a
-parallel version of the same simulation experiment. The parameter
-vectors are chunked into roughly equal pieces, one piece per worker, and
-`sim_BDI_spec` is run on each piece with `mclapply`. Note `tmax = 10`
-below is a placeholder for testing the parallel routine itself; it is
-far too short relative to the sampled range of `tau` and `xi` (both of
-which extend well above 10) and will be revisited once the parameter
-ranges are finalized.
+With those parameters sampled, we can now run the simulation, one realization for each parameter combination. For details on inputs and outputs of the simulation function `sim_BDI_spec` see the help documentation accessible with `?sim_BDI_spec`. We run `nrep` simulation replicates in parallel for speed. The parameter vectors are chunked into roughly equal pieces, one piece per worker, and `sim_BDI_spec` is run on each piece with `mclapply`. 
 
 ```{r}
 #| label: run-sim-parallel
 #| cache: true
 #| dependson: [par-range, par-sample]
-
-library(parallel)
-
 
 # number of parallel workers
 n_cores <- detectCores() - 2
@@ -239,43 +217,48 @@ n_cores <- detectCores() - 2
 chunk_id <- cut(seq_len(nrep), n_cores, labels = FALSE)
 chunk_idx <- split(seq_len(nrep), chunk_id)
 
-sim_dat_parallel <- mclapply(chunk_idx, function(idx) {
+sim_dat <- mclapply(chunk_idx, function(idx) {
     out <- sim_BDI_spec(la = pars$la[idx], mu = pars$mu[idx], g = pars$g[idx],
                         m_prop = pars$m_prop[idx], nu = pars$nu[idx],
                         tau = pars$tau[idx], xi = pars$xi[idx],
-                        np = np, nstep = nstep, tmax = tmax, w = 10)
+                        np = np, nstep = nstep, tmax = tmax, w = window_size)
     out$sim_id <- idx[out$sim_id]
     out
 }, mc.cores = n_cores) |> 
     do.call(rbind, args = _)
 
-rownames(sim_dat_parallel) <- NULL
+rownames(sim_dat) <- NULL
 
 ```
 
-Simulation outputs are analyzed in binned windows of timesteps, in this case `w = 10` time units in width. Bins are non-overlapping.
+Simulation outputs are analyzed in binned windows of clock time units, in this case `w =` `r window_size` time units in width. Bins are non-overlapping and start at the end working backward, thus the first window might be of size less than `window_size`, but the last (where speciation might occur) is always exactly `window_size`.
+
+Simulations that did not reach `tmax` clock time are dropped as are any time windows that are less than 75% of the desired width.
 
 
 ```{r}
-# sim_dat <- filter(sim_dat_parallel, complete == 1)
 
+# record numbers of windows before subsetting
+nwin <- nrow(sim_dat)
 
+# remove incomplete runs and initial windows that are more narrow than
+# `0.75 * window_size`
 
-# 
-# hist(sim_dat$la - sim_dat$mu)
-# 
-# hist(sim_dat_parallel$la - sim_dat_parallel$mu)
-# 
-# hist(pars$la - pars$mu)
+sim_dat <- group_by(sim_dat, sim_id) |> 
+    mutate(wmax = max(stop)) |> 
+    filter(wmax >= 100 | speciation == 1) |> 
+    ungroup() |>
+    filter(stop - start > 0.75 * window_size)
 
-# nrow(sim_dat) / nrow(sim_dat_parallel)
-
-sim_dat <- sim_dat_parallel
 ```
+
+
+A total of `r n_distinct(sim_dat$sim_id) |> format(big.mark = ",")` simulations reached completion out of `r format(nrep, big.mark = ",")` attempts. After removing incomplete simulation runs and initial time bin windows that were too small we are left with `r format(nrow(sim_dat), big.mark = ",")` windows out of `r format(nwin, big.mark = ",")` before filtering.
+
 
 ## Interpreting the simulation experiment {#sec-sim-res}
 
-Now we can visually inspect the results. Our main purpose is to study how abundance relates to speciation in this model, but first we check other relationships to ensure the model behaves as expected. In particular, abundance should be larger when $\lambda > \mu$ and smaller when $\lambda < \mu$, supported primarily by immigration. When $\lambda > \mu$ populations will grow indefinitely. When birth and death rates are equal ($\lambda = \mu$) the population could crash or expand depending on small random fluctuations and random immigration. @fig-mk-la-mu shows exactly this pattern. Smaller abundances for $\lambda > \mu$ likely correspond to time bin windows earlier in the simulation as well as those that stochastically drifted to smaller sizes.
+Now we can visually inspect the results. Our main purpose is to study how abundance relates to speciation in this model, but first we check other relationships to ensure the model behaves as expected. In particular, abundance should be larger when $\lambda > \mu$ and smaller when $\lambda < \mu$, supported primarily by immigration. When $\lambda > \mu$ populations will grow indefinitely. When birth and death rates are equal ($\lambda = \mu$) the population could crash or expand depending on small random fluctuations and random immigration. @fig-mk-la-mu shows exactly this pattern. Smaller abundances for $\lambda > \mu$ correspond to time bin windows earlier in the simulation as well as those that stochastically drifted to smaller sizes.
 
 ```{r}
 #| label: fig-mk-la-mu
@@ -292,24 +275,10 @@ Now we can visually inspect the results. Our main purpose is to study how abunda
 #|     distribution of simulation results.
 
 
-foo <- group_by(sim_dat, sim_id) |> 
-    mutate(wmax = max(stop)) |> 
-    filter(wmax >= 100 | speciation == 1) |> 
-    ungroup()
-
-boo <- sim_dat
-sim_dat <- foo
-
-ggplot(filter(sim_dat, sim_id <= 6), aes(start, pop_size, color = la)) +
-    geom_point() +
-    facet_wrap(vars(sim_id)) +
-    scale_color_viridis_c()
-
-
-fig_la_mu <- mutate(foo, 
+fig_la_mu <- mutate(sim_dat, 
                     disp_bin = cut(g * (1 + m_prop), 
                                    breaks = c(-Inf, 0.33, 0.66, Inf))) |> 
-    ggplot(aes(la - mu, pop_size)) +
+    ggplot(aes(la - mu, mean_pop_size)) +
     geom_hex() +
     facet_grid(
         cols = vars(speciation), 
@@ -359,39 +328,38 @@ logistic_hist_plot(sim_dat, xi, xlog = FALSE,
 #|     neighborhood in order to more clearly show the 
 #|     distribution of simulation results.
 
-sim_dat$mean_pop_size <- sim_dat$pop_size
 
-fig_g <- mutate(sim_dat, 
-                growth_bin = cut(la - mu, 
-                                 breaks = c(-Inf, 0, Inf), 
-                                 labels = c("mid_lo", "mid_hi"))) |> 
-    mutate(growth_bin = factor(growth_bin, 
-                               levels = c("hi", "mid_hi", "mid_lo", "lo"))) |> 
-    ggplot(aes(g * (1 + m_prop), mean_pop_size)) +
+fig_g <- mutate(sim_dat_disp, global = g, local = g * m_prop) |>
+    pivot_longer(cols = c(global, local),
+                names_to = "disp_type",
+                values_to = "disp_val") |>
+    ggplot(aes(disp_val, mean_pop_size)) +
     geom_hex(bins = 30) +
-    facet_grid(rows = vars(growth_bin),
-               cols = vars(speciation),
-               scales = "free_y",
-               labeller = as_labeller(c(`0` = "No~speciation", 
-                                        `1` = "Yes~speciation", 
-                                        mid_lo = "0 >= lambda - mu",
-                                        mid_hi = "lambda - mu~\"> 0\""), 
-                                      label_parsed)) +
+    facet_nested(rows = vars(growth_bin, disp_type),
+                 cols = vars(speciation),
+                 nest_line = element_line(colour = "white", linewidth = 1),
+                 labeller = as_labeller(c(`0` = "No~speciation",
+                                          `1` = "Yes~speciation",
+                                          mid_lo = "0 >= lambda - mu",
+                                          mid_hi = "lambda - mu~\"> 0\"",
+                                          global = "Global~disp.",
+                                          local = "Local~disp."),
+                                        label_parsed)) +
     scale_y_log10(limits = function(y) {
         if(max(y) < 10) {
             return(c(min(y), 10))
         } else {
             return(range(y))
         }
-    }) + 
-    xlab(expression("Global + local dispersal rate")) + 
+    }) +
+    xlab("Dispersal rate") +
     ylab("Abundance") +
     scale_fill_viridis_c(transform = "log10") +
     theme_cowplot()
 
 fig_g
-```
 
+```
 
 ### Evaluating the relationship between abundance and speciation {#sec-sim-mod}
 
