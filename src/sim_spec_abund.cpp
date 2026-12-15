@@ -142,6 +142,13 @@ Rcpp::List sim_spec_abund(const arma::vec& la,
                 // choose receiving pop uniform random
                 int receiving_pop = sample_pop(gen);
 
+                // avoid "emigration" to self
+                if(e_type == 0) {
+                    while(receiving_pop == e_pop) {
+                        receiving_pop = sample_pop(gen);
+                    }
+                }
+
                 // // increment pop size
                 // x(receiving_pop) ++;
 
@@ -159,6 +166,11 @@ Rcpp::List sim_spec_abund(const arma::vec& la,
                 } else if(s(receiving_pop) > 0) {
                     // update wait time to speciation
                     stau(receiving_pop) += xi(r); // / x(receiving_pop);
+                }
+
+                // if local dispersal, decrement pop that lost the emigrant
+                if(e_type == 0) {
+                    x(e_pop) --;
                 }
 
                 // // update wait time to speciation
@@ -198,7 +210,7 @@ Rcpp::List sim_spec_abund(const arma::vec& la,
             }
 
             // record this step
-            sim_output(step_count, 0) = r; // iteration step
+            sim_output(step_count, 0) = r; // model ID
             sim_output(step_count, 1) = sum(conv_to<vec>::from(x)); // pop size
             sim_output(step_count, 2) = st; // sojourn time
             sim_output(step_count, 3) = any_full_spec ? 1.0 : 0.0; // 1 = spec
@@ -213,21 +225,23 @@ Rcpp::List sim_spec_abund(const arma::vec& la,
             }
         }
 
-        // trim to actual steps taken and store; if the run never reached
-        // full speciation or `tmax` within `nstep`, keep only a one-row
-        // summary of the final state instead of the full (and
-        // potentially huge) trajectory
-        if(full_run) {
-            out[r] = sim_output.rows(0, step_count - 1);
-        } else {
-            // NOTE: use .rows(a, a) rather than .row(a) here -- arma's
-            // .row() returns a Row (row-vector) type, which Rcpp wraps
-            // to a plain R vector with no dim attribute, so downstream
-            // matrix-style indexing like x[1, 1] fails with "incorrect
-            // number of dimensions". .rows(a, a) returns a proper
-            // submatrix, which keeps its dim attribute as a 1-row matrix.
-            out[r] = sim_output.rows(step_count - 1, step_count - 1);
-        }
+        out[r] = sim_output.rows(0, step_count - 1);
+
+        // // trim to actual steps taken and store; if the run never reached
+        // // full speciation or `tmax` within `nstep`, keep only a one-row
+        // // summary of the final state instead of the full (and
+        // // potentially huge) trajectory
+        // if(full_run) {
+        //     out[r] = sim_output.rows(0, step_count - 1);
+        // } else {
+        //     // NOTE: use .rows(a, a) rather than .row(a) here -- arma's
+        //     // .row() returns a Row (row-vector) type, which Rcpp wraps
+        //     // to a plain R vector with no dim attribute, so downstream
+        //     // matrix-style indexing like x[1, 1] fails with "incorrect
+        //     // number of dimensions". .rows(a, a) returns a proper
+        //     // submatrix, which keeps its dim attribute as a 1-row matrix.
+        //     out[r] = sim_output.rows(step_count - 1, step_count - 1);
+        // }
     }
 
     return out;
