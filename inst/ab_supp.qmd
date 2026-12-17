@@ -117,8 +117,8 @@ Simulation parameters are drawn from uniform distributions with the following mi
 
 par_range <- data.frame(
     param = c("la", "mu", "g", "m_prop", "nu", "tau", "xi"), 
-    min   = c(0.1,  0.1,  0.5,    0.25,   0.01,  15,   0.1), 
-    max   = c(1,    1,    2,    0.75,     0.5,   30,   1)
+    min   = c(0.1,  0.1,  0.5,  0.25,     0.005, 15,   0.1), 
+    max   = c(1,    1,    2,    0.75,     0.1,   30,   1)
 )
 
 
@@ -371,24 +371,23 @@ First we build a quadratic model of speciation as a function of abundance to inv
 
 The hazard $h(t)$ is the instantaneous rate at which speciation occurs at time $t$ conditional on not having already occurred. A Cox model with a quadratic dependence on abundance predicts this hazard as
 
-$$
+
 \begin{align}
 h_i(t \mid x_i(t)) &= h_0(t) g_i(t) \\
-\log\left(g_i(t)\right) &= \beta_1 x_i(t) + \beta_2 x_i(t)^2
-\label{eq-cox-quad}
+\log(g_i(t)) &= \beta_1 x_i(t) + \beta_2 x_i(t)^2
 \end{align}
-$$
+
 
 where the $i$ subscript indexes individual simulation replicates, $x_i(t)$ is log-transformed abundance at time $t$, and $h_0(t)$ is an unspecified baseline hazard, common across all simulation runs. The advantage of the Cox model is that $h_0(t)$ does not need to be estimated in order to infer the dependence of the hazard on the explanatory variables, such as abundance, which presents a simpler likelihood optimization problem.
 
 From the instantaneous rate we can calculate the probability of speciation within a time bin window, given speciation has not yet occurred. If we let $t_0$ be the time at the start of the window and $t_1$ be the end time, the conditional probability of speciation for replicate $i$ within that window is
 
-$$
+
 \begin{align}
 \Pr(T_{i,\text{speciation}} \le t_1 \mid T_{i,\text{speciation}} > t_0) &= 1 - e^{-H_i(t_1)} \\
 H_i(t_1) &= \int_{t_0}^{t_1} h_i(u) du
 \end{align}
-$$
+
 
 where $T_{i,\text{speciation}}$ is the time at which replicate $i$ undergoes full speciation.
 
@@ -827,10 +826,17 @@ chunk_idx <- split(seq_len(nrep), chunk_id)
 # `filter-complete`
 run_sim_w <- function(w) {
     out <- mclapply(chunk_idx, function(idx) {
-        out <- sim_BDI_spec(la = pars$la[idx], mu = pars$mu[idx], g = pars$g[idx],
-                            m_prop = pars$m_prop[idx], nu = pars$nu[idx],
-                            tau = pars$tau[idx], xi = pars$xi[idx],
-                            np = np, nstep = nstep, tmax = tmax, w = w)
+        out <- sim_BDI_spec(la = pars$la[idx], 
+                            mu = pars$mu[idx], 
+                            g = pars$g[idx],
+                            m_prop = pars$m_prop[idx], 
+                            nu = pars$nu[idx],
+                            tau = pars$tau[idx], 
+                            xi = pars$xi[idx],
+                            np = np, 
+                            nstep = nstep, 
+                            tmax = tmax, 
+                            w = w)
         out$sim_id <- idx[out$sim_id]
         out
     }, mc.cores = n_cores) |>
@@ -860,7 +866,7 @@ The below code makes the visualization for @fig-window.
 #| cache: true
 #| dependson: sim-window
 #| fig-width: 8
-#| fig-height: 3
+#| fig-height: 5
 #| fig-cap: |
 #|     Effect of window size on relationship between abundance and
 #|     full speciation within a window. In both cases of window size = 5 or
@@ -908,19 +914,19 @@ mk_window_fig <- function(dat) {
 
 # make plots for each window size; blank the repeated row labels on the
 # second panel since they're identical to the first
-w50 <- mk_window_fig(sim_dat_5) +
-    ggtitle("window = 50")
+w5 <- mk_window_fig(sim_dat_5) +
+    ggtitle("window = 5")
 
-w200 <- mk_window_fig(sim_dat_20) +
-    ggtitle("window = 200") +
+w20 <- mk_window_fig(sim_dat_20) +
+    ggtitle("window = 20") +
     theme(strip.text.y = element_blank(), strip.background.y = element_blank())
 
 # combine individual plots
-plot_grid(w50, w200, rel_widths = c(1.15, 1))
+plot_grid(w5, w20, rel_widths = c(1.15, 1))
 
 ```
 
-One thing to note in @fig-window is the difference in y-axis limits. This difference in limits reflects the fact that in smaller windows, the probability of encountering a speciation event is smaller, so the probability of full speciation (the y-axis) is overall lower in the `window = 50` panel compared to the `window = 200` panel.
+One thing to note in @fig-window is the difference in y-axis limits. This difference in limits reflects the fact that in smaller windows, the probability of encountering a speciation event is smaller, so the probability of full speciation (the y-axis) is overall lower in the `window = 5` panel compared to the `window = 20` panel.
 
 
 
