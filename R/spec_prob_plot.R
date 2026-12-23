@@ -1,6 +1,6 @@
-#' @title Plot predicted speciation hazard against histograms of outcomes
+#' @title Plot predicted speciation probability against histograms of outcomes
 #' @param data simulation output `data.frame`; must have a `speciation` column
-#' @param ribbon_data `data.frame` of predicted hazard values to plot as a
+#' @param ribbon_data `data.frame` of predicted probability values to plot as a
 #'                     ribbon + line in the middle panel; must have columns
 #'                     `ci_lo`, `ci_hi`, and `fit`, plus the same `x` column
 #'                     as `data`
@@ -10,7 +10,7 @@
 #' @param ... arguments passed to `geom_histogram`
 #' @export
 
-spec_hazard_plot <- function(data, ribbon_data, x, xlab, xlog, ...) {
+spec_prob_plot <- function(data, ribbon_data, x, xlab, xlog, ...) {
     dat <- dplyr::select(data, speciation, {{ x }}) |>
         rbind(c(0.5, NA))
 
@@ -23,7 +23,7 @@ spec_hazard_plot <- function(data, ribbon_data, x, xlab, xlog, ...) {
             as.table = FALSE,
             labeller = ggplot2::as_labeller(
                 c(`0` = "Freq. of\nno speciation",
-                  `0.5` = "Relative\nspeciation hazard",
+                  `0.5` = "Prob. of first\nspeciation",
                   `1` = "Freq. of\nspeciation")
             )
         ) +
