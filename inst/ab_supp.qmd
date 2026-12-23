@@ -104,6 +104,35 @@ If a population experiences local extirpation all of its speciation-related info
 
 If full speciation is achieved the simulation stops. If no speciation occurs but the specified number of simulation iterations is reached, the simulation stops. Once stopped, the simulation returns the tracked variables of time, mean population size (i.e. abundance), and whether full speciation has occurred.
 
+### Derivation of expected effect of dispersal {#sec-setback}
+
+
+The decrease in probability of full speciation with increasing abundance hinges on how dispersal increases the necessary wait time ($\tau$) to full speciation. We model that dispersal effect as adding $\xi$ to $\tau$ for every individual that arrives to a local population via dispersal. This can be thought of as a "setback" toward full speciation, and the expected setback (call it $E[s_i]$ for local population $i$) must depend on abundance for the probability of full specaition to decrease with increasing abundance. Here we derive the expected setback for local population $i$ given the total abundance $N$ of the meta-population and the local abundance $n_i$. 
+
+First the total dispersal rate into population $i$ is
+
+$$
+\frac{\gamma}{n_p} + \frac{m_\text{prop}\gamma}{n_p - 1} (N - n_i)
+$$
+
+where $n_p$ is the number of populations and the $\frac{1}{n_p}$ or $\frac{1}{n_p - 1}$ terms come from the fact that the local population is chosen uniformly at random.
+
+Then the expected setback is
+
+$$
+E[s_i \mid N, ~n_i] = \xi \left(\frac{\gamma}{n_p} + \frac{m_\text{prop}\gamma}{n_p - 1} (N - n_i)\right)
+$$
+If we let $n_i = \frac{N}{n_p}$ be the average local population size and plug that in we get
+
+$$
+\begin{align}
+E[s_i \mid N] &= \xi \left(\frac{\gamma}{n_p} + \frac{m_\text{prop}\gamma}{n_p - 1} (N - \frac{N}{n_p})\right) \\
+&= \frac{\xi\gamma}{n_p} + \frac{\xi m_\text{prop} \gamma}{n_p - 1}\left(1 - \frac{1}{n_p} \right) N \\
+&= \frac{\xi\gamma}{n_p} + \frac{\xi m_\text{prop}\gamma}{n_p} N
+\end{align}
+$$
+
+This shows that the expected setback grows linearly with total abundance with a slope of $\frac{\xi m_\text{prop}\gamma}{n_p}$.
 
 
 ## Simulation experiment details
@@ -391,11 +420,9 @@ H_i(t_1) &= \int_{t_0}^{t_1} h_i(u) du
 
 where $T_{i,\text{speciation}}$ is the time at which replicate $i$ undergoes full speciation.
 
-Integrating $h_i(u)$ requires that we choose a value for $h_0(t)$, which we set as a constant equal to the mean hazard across all simulations, which represents a naive expectation for the baseline hazard of speciation. Thus we can focus changes in estimated probability of speciation on the parameters of interest. It should be noted that the probability of speciation is a monotonic function of $h_i(t)$, so the significance of explanatory covariates like abundance, including the presence and location of an internal peak in speciation probability, are insensitive to the choice of $h_0(t)$, that is the utility of the Cox proportional hazard approach.
+Integrating $h_i(u)$ requires that we choose a value for $h_0(t)$. We set $h_0(t)$ to be a constant equal to the mean hazard across all simulations, which represents a naive expectation for the baseline hazard of speciation. Thus we can focus the parameters of interest change the estimated probability of speciation. It should be noted that the probability of speciation is a monotonic function of $h_i(t)$, so the significance of explanatory covariates like abundance, including the presence and location of an internal peak in speciation, are insensitive to the choice of $h_0(t)$, that is the utility of the Cox proportional hazard approach.
 
-
-
-
+Below we fit the Cox proportional hazard model.
 
 ```{r}
 #| label: sim-mod
@@ -429,7 +456,7 @@ sim_quad_ci
 
 It should also be noted that the confidence interval for the quadratic term for abundance does not overlap zero in any of the Cox models that included simulation model parameters as covariates along with abundance (see figure below).
 
-We now turn to developing the figure of abundance versus speciation. These results are reported in the main text, but the code below is used to create the visualization of speciation versus abundance.
+We now turn to developing the figure of abundance versus speciation. For the figure we will visualize probability of first speciation rather than speciation hazard. The custom function `pred_cox_prob` in the *abunsolism* package does this for us. These results are reported in the main text, but the code below is used to create the visualization of speciation versus abundance.
 
 ```{r}
 #| label: fig-mk-sim
@@ -457,13 +484,19 @@ sim_pred <- mutate(
     # un-centered, un-logged abundance for plotting
     mean_pop_size = exp(log_abund + mean(log(sim_dat$mean_pop_size))),
     # convert linear scale to risk with `exp`
-    fit = exp(lp$fit),
     ci_lo = exp(lp$fit - 2 * lp$se.fit),
     ci_hi = exp(lp$fit + 2 * lp$se.fit)
 )
 
+
+sim_pred <- pred_cox_prob(sim_mod, length_out = 100) |> 
+    mutate(
+        # un-centered, un-logged abundance for plotting
+        mean_pop_size = exp(log_abund + mean(log(sim_dat$mean_pop_size)))
+    )
+
 # plot with custom function from package
-sim_fig <- spec_hazard_plot(sim_dat, sim_pred, mean_pop_size, 
+sim_fig <- spec_prob_plot(sim_dat, sim_pred, mean_pop_size, 
                  xlab = "Abundance", xlog = TRUE) 
 
 sim_fig
@@ -506,8 +539,9 @@ abund_peak_ci
 
 ```{r}
 #| eval: false
+#| echo: false
 
-# abund_vals <- c(1, 3, 5, 12, 30)  
+# abund_vals <- c(1, 5, 10, 20)
 # 
 # pred_dat <- data.frame(log_abund = log(abund_vals))
 # 
@@ -521,11 +555,69 @@ abund_peak_ci
 # 
 # ggplot(sf_df, aes(time, estimate, color = abundance, group = abundance)) +
 #     geom_step() +
-#     scale_color_viridis_c(trans = "log10") +
+#     scale_color_viridis_c(transform = "log10") +
+#     scale_y_log10() +
 #     xlab("Time") +
 #     ylab("Estimated probability of no speciation") +
 #     theme_cowplot()
+# 
+# 
+# 
+# wait_time <- summarize(
+#     sim_dat, 
+#     overall_mean_pop = mean(mean_pop_size), 
+#     speciation = as.numeric(any(speciation == 1)), 
+#     end_time = max(stop), 
+#     .by = sim_id
+# )
+# 
+# 
+# filter(wait_time, speciation == 1) |> 
+#     ggplot(aes(overall_mean_pop, end_time)) +
+#     geom_point() 
+# 
+# 
+# 
+# 
+# abund_vals <- exp(seq(log(1), log(500), length.out = 50))
+# pred_dat <- data.frame(log_abund = log(abund_vals) - mean(log(sim_dat$mean_pop_size)))
+# 
+# sf <- survfit(sim_mod, newdata = pred_dat)
+# 
+# # restricted mean survival time = area under each survival step curve,
+# # restricted to the last observed event time
+# times <- c(0, sf$time)
+# surv <- rbind(1, sf$surv)
+# dt <- diff(times)
+# mean_time <- colSums(surv[-nrow(surv), , drop = FALSE] * dt)
+# 
+# mean_time_df <- data.frame(abundance = abund_vals, mean_time = mean_time)
+# 
+# 
+# rmst_tab <- summary(sf, rmean = 200)$table
+# 
+# mean_time_df <- data.frame(
+#     abundance = abund_vals,
+#     mean_time = rmst_tab[, "rmean"],
+#     se = rmst_tab[, "se(rmean)"]
+# )
+# 
+# 
+# ggplot(mean_time_df, aes(abundance, mean_time)) +
+#     geom_line() +
+#     scale_x_log10() +
+#     xlab("Abundance") +
+#     ylab("Mean time to speciation") +
+#     theme_cowplot()
+# 
+# 
+# 
+
+
 ```
+
+
+
 
 ### Assessing the interaction of abundance with simulation model parameters
 
@@ -624,8 +716,8 @@ We can visualize these hazard models in the same way we looked at the relative h
 #| fig-height: 8
 #| dependson: [run-sim-parallel]
 #| fig-cap: |
-#|     Relationship between simulation model parameters and relative hazard
-#|     of speciation.
+#|     Relationship between simulation model parameters and probability of
+#|     first speciation.
 
 
 
@@ -647,46 +739,40 @@ newx_covar <- as.data.frame(newx_covar) |>
     # log abundance is centered at mean
     mutate(log_abund = 0)
 
-# helper function that wraps the hazard plotting routine
-plot_haz <- function(mod, x, xlab, xlog = FALSE) {
-    # prediction
-    lp <- predict(mod, newdata = newx_covar, type = "lp", se.fit = TRUE)
+# helper function that wraps the prob plotting routine
+plot_prob <- function(mod, x, xlab, xlog = FALSE) {
+    pred <- pred_cox_prob(mod, newdata = newx_covar)
     
-    # df for ribbon plotting
-    pred <- mutate(
-        newx_covar,
-        fit = exp(lp$fit),
-        ci_lo = exp(lp$fit - 2 * lp$se.fit),
-        ci_hi = exp(lp$fit + 2 * lp$se.fit)
-    )
-    
-    spec_hazard_plot(sim_dat, 
-                     pred, x = {{ x }}, xlab = xlab, xlog = xlog)
+    spec_prob_plot(sim_dat, 
+                   pred, x = {{ x }}, xlab = xlab, xlog = xlog)
 }
 
 
-p_nu <- plot_haz(nu_mod, nu, expression(nu))
-p_tau <- plot_haz(tau_mod, tau, expression(tau)) +
+p_nu <- plot_prob(nu_mod, nu, expression(nu))
+p_tau <- plot_prob(tau_mod, tau, expression(tau)) +
     theme(strip.text = element_blank(), 
           strip.background = element_blank())
-p_xi <- plot_haz(xi_mod, xi, expression(xi)) +
-    theme(strip.text = element_blank(), 
-          strip.background = element_blank())
-
-p_gbl <- plot_haz(gbl_disp_mod, g, expression(gamma))
-p_loc <- plot_haz(loc_disp_mod, local_disp, expression(gamma*m[prop])) +
-    theme(strip.text = element_blank(), 
-          strip.background = element_blank())
-p_grth <- plot_haz(growth_mod, growth, expression(lambda - mu)) +
+p_xi <- plot_prob(xi_mod, xi, expression(xi)) +
     theme(strip.text = element_blank(), 
           strip.background = element_blank())
 
+p_gbl <- plot_prob(gbl_disp_mod, g, expression(gamma))
+p_loc <- plot_prob(loc_disp_mod, local_disp, expression(gamma*m[prop])) +
+    theme(strip.text = element_blank(), 
+          strip.background = element_blank())
+p_grth <- plot_prob(growth_mod, growth, expression(lambda - mu)) +
+    theme(strip.text = element_blank(), 
+          strip.background = element_blank())
 
-plot_grid(p_nu, p_tau, p_xi, p_gbl, p_loc, p_grth, nrow = 2)
+
+plot_grid(p_nu, p_tau, p_xi, 
+          p_gbl, p_loc, p_grth, 
+          rel_widths = c(1, 0.8, 0.8),
+          nrow = 2)
 
 ```
 
-@fig-mk-param-ci shows estimated effect sizes and 95% CIs of the effects of the simulation model parameters, along with the estimated quadratic term for abundance, on the relative hazard of speciation. In all models the  95% CI of the quadratic abundance term never overlaps 0, indicating the hump at intermediate abundance persists.
+@fig-mk-param-ci shows estimated effect sizes and 95% CIs of the effects of the simulation model parameters, along with the estimated quadratic term for abundance, on the relative hazard of speciation (or equivalently probability of first speciation). In all models the  95% CI of the quadratic abundance term never overlaps 0, indicating the hump at intermediate abundance persists.
 
 
 
@@ -695,7 +781,7 @@ plot_grid(p_nu, p_tau, p_xi, p_gbl, p_loc, p_grth, nrow = 2)
 #| cache: true
 #| fig-width: 8
 #| fig-height: 3
-#| dependson: spec-mods
+#| dependson: [spec-mods, sim-hump-loc]
 #| fig-cap: |
 #|     Summary of different Cox models predicting relative speciation hazard. 
 #|     Cox models are shown across the y-axis, labeled by the simulation model
@@ -703,11 +789,11 @@ plot_grid(p_nu, p_tau, p_xi, p_gbl, p_loc, p_grth, nrow = 2)
 #|     effect of abundance. Estimated effect sizes and 95% confidence intervals 
 #|     are shown in the left hand panel. The quadratic term for abundance from 
 #|     each model is shown in the middle 
-#|     panel. The right hand panel shows the shift in abundance value at which 
-#|     probability of speciation reaches its peak. The magnitude of the arrow
-#|     represents the effect on the location of the speciation hazard peak
-#|     of increasing the simulation model parameter by
-#|     one standard deviation. 
+#|     panel. The right hand panel shows, for each model, where its own
+#|     estimated peak in speciation hazard falls (dot) relative to the peak
+#|     from the model with only a hump-shaped effect of abundance (the 0
+#|     line), as well as how that peak shifts (arrow) with a one standard
+#|     deviation increase in the simulation model parameter. 
 
 
 # assumes simulation model covariates have been scaled and centered
@@ -737,16 +823,25 @@ cis <- lapply(mod_info, function(x) {
         # quadratic abundance and covariate coefs
         params <- x[2:3, ]
         
-        # shift in peak
+        # this model's own peak (covariate held at its mean, i.e. z = 0),
+        # relative to the peak from the quadratic-abundance-only model
+        # (`abund_peak`, from `sim-hump-loc`)
+        baseline_peak <- exp(-x[1, 3] / (2 * x[2, 3]) + 
+                                 mean(log(sim_dat$mean_pop_size)))
+        peak_dot <- baseline_peak - abund_peak
+        
+        # shift in peak with a 1 SD increase in the covariate, starting
+        # from this model's own peak
         d_peak <- delta_peak(x[1, 3], x[2, 3], x[4, 3], x[5, 3], 
                              mean(log(sim_dat$mean_pop_size)))
         
         out <- rbind(params, 
-                     # first 2 elements of below are not CI but used for 
-                     # plot limits
-                     cbind(`2.5 %` = d_peak, 
-                           `97.5 %` = 0, 
-                           Estimate = d_peak))
+                     # first 2 elements of below are not a CI; `97.5 %`
+                     # (`ci_hi` after renaming) gives the dot position and
+                     # `2.5 %` (`ci_low`) gives where the arrow points to
+                     cbind(`2.5 %` = peak_dot + d_peak, 
+                           `97.5 %` = peak_dot, 
+                           Estimate = peak_dot))
         
         
         # add columns
@@ -783,15 +878,14 @@ fig_covar <- ggplot(cis, aes(x = ci_hi, xend = ci_low, param)) +
         labeller = as_labeller(
             c(covar = "Estimated effect", 
               quad_abund = "Estimated\nquadratic term", 
-              delta_peak = "Change in peak\nspeciation prob.")
+              delta_peak = "Peak location vs.\nabundance-only model")
         ), 
         switch = "x"
     ) +
     geom_vline(xintercept = 0, linetype = 2) +
     geom_segment(data = filter(cis, type == "delta_peak"), 
                  arrow = arrow(length = unit(8, "pt"))) +
-    geom_point(data = filter(cis, type != "delta_peak"), 
-               mapping = aes(x = Estimate)) +
+    geom_point(mapping = aes(x = Estimate)) +
     theme_cowplot() +
     theme(panel.border = element_rect(color = "black", linewidth = 0.5), 
           strip.placement = "outside", 
@@ -803,7 +897,7 @@ fig_covar
 ```
 
 
-### Assessing the effect of binning window size {#sec-window}
+### Assessing the effect of window duration {#sec-window}
 
 
 
@@ -908,7 +1002,7 @@ mk_window_fig <- function(dat) {
         ci_hi = exp(lp$fit + 2 * lp$se.fit)
     )
 
-    spec_hazard_plot(dat, pred, mean_pop_size, xlab = "Abundance", xlog = TRUE)
+    spec_prob_plot(dat, pred, mean_pop_size, xlab = "Abundance", xlog = TRUE)
 }
 
 
