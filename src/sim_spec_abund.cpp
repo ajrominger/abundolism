@@ -166,7 +166,7 @@ Rcpp::List sim_spec_abund(const arma::vec& la,
                 //     s(receiving_pop) = st;
                 // } else if(s(receiving_pop) > 0) {
                 //     // update wait time to speciation
-                //     stau(receiving_pop) += xi(r); // / x(receiving_pop);
+                //     stau(receiving_pop) += xi(r);
                 // }
 
 
@@ -178,7 +178,7 @@ Rcpp::List sim_spec_abund(const arma::vec& la,
 
                 // update wait time to speciation
                 if(s(receiving_pop) > 0) {
-                    stau(receiving_pop) += xi(r); // / x(receiving_pop);
+                    stau(receiving_pop) += xi(r);
                 }
 
                 // ----
