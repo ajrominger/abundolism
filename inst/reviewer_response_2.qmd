@@ -11,7 +11,15 @@ Thank you very much for the revised version of your manuscript. Reviewer 1 has r
 ::: {.callout-note icon=false}
 ## Response 
 
-We are grateful to the editor, Dr. Wittmann, and Reviewer 1 for their detailed feedback. We respond to each point below.
+We are grateful to the editor, Dr. Wittmann, and Reviewer 1 for their detailed feedback. We respond in detail to each point below. This revision represents several major changes which, for the convenience of the editor, we summarize here:
+
+- we fixed the bug in the C++ code
+- we now make a set clock time the stopping condition
+- we use clock time for time windows rather than Gillespie steps
+- we identify that the simulation results are right-censored data and apply methods from survival analysis rather than GLMMs, this approach solves multiple problems at once
+- we modify parameter ranges to account for new corrections to the model and create realistic conditions within the newly imposed clock time stopping condition
+- through all this we still find evidence for a peak in speciation at intermediate abundance
+
 :::
 
 
@@ -21,7 +29,7 @@ We are grateful to the editor, Dr. Wittmann, and Reviewer 1 for their detailed f
 ::: {.callout-note icon=false}
 ## Response 
 
-This was indeed an issue and we are grateful for its discovery by Reviewer 1. We have fixed it and discuss the consequences in response to Reviewer 1's comment below. In brief: the erroneous re-initialization of waiting time had the effect of stochastically shortening the effective wait time to full speciation for some, but not all, simulation runs. Because this shortening was not systematic, fixing the bug did not sway the results in any particular direction.
+This was indeed an issue and we are grateful for its discovery by Reviewer 1. We have fixed it and discuss the consequences in response to Reviewer 1's comment below. 
 
 :::
 
@@ -50,7 +58,7 @@ Simulations are now stopped based on clock time, not Gillespie iteration. More d
 ::: {.callout-note icon=false}
 ## Response 
 
-We have retained the windowing approach (though now using clock time and not Gillespie iteration) but substantially revised how we analyze windows. The issue with stopping conditions was one of right censoring---we did not observe whether some runs would have eventually speciated because we stopped the simulation before speciation occurred. Stopping either based on Gillespie iteration or based on clock time would have produced this issue. The solution is to use formal methods from survival analysis to deal with these right censored data. Here "survival" is taken to mean not speciating and we model the "risk" of speciating. Survival analysis also deals with the issue that windows at different clock times cannot be directly compared (as the editor points out) because earlier windows inevitably have a lower chance of containing a speciation event. Survival analysis models how the speciation hazard rate changes through time and in response to explanatory variables (namely abundance, but also the simulation model parameters as covariates). The text now details how we apply survival analysis (lines 228-280) and presents revised results based on this new survival analysis (lines 375-395). Our findings are qualitatively unchanged, specifically we still find strong evidence for a mid-abundance peak in speciation probability.
+We have retained the windowing approach (though now using clock time and not Gillespie iteration) but substantially revised how we analyze windows. The issue with stopping conditions was one of right censoring---we did not observe whether some runs would have eventually speciated because we stopped the simulation before speciation occurred. Stopping either based on Gillespie iteration or based on clock time would have produced this issue. The solution is to use formal methods from survival analysis to deal with these right censored data. Here "survival" is taken to mean not speciating and we model the "risk" of speciating. Survival analysis also deals with the issue that windows at different clock times cannot be directly compared (as the editor points out) because earlier windows inevitably have a lower chance of containing a speciation event. Survival analysis models how the speciation hazard rate changes through time and in response to explanatory variables (namely abundance, but also the simulation model parameters as covariates). It also does exactly what the editor suggests: only compares windows at the same time. The text now details how we apply survival analysis (lines 228-280) and presents revised results based on this new survival analysis (lines 375-395). Our findings are qualitatively unchanged, specifically we still find strong evidence for a mid-abundance peak in speciation probability.
 
 :::
 
@@ -108,7 +116,7 @@ Just windows in which a speciation occurs.
 ::: {.callout-note icon=false}
 ## Response 
 
-This is now explained as being due to estimating parameters on the link scale
+This is now explained as being due to estimating parameters on the link scale (lines 407-409)
 
 :::
 
