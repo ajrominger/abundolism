@@ -10,8 +10,8 @@ format:
         \renewcommand{\thesection}{S\arabic{section}}
         \renewcommand{\sfdefault}{\rmdefault}
 crossref:
-  fig-title: "Supplementary Figure"
-  fig-prefix: "Supplementary Figure"
+  fig-title: "Figure"
+  fig-prefix: "Figure"
 csl: oikos.csl
 bibliography: abundolism.bib
 ---
@@ -107,12 +107,12 @@ If full speciation is achieved the simulation stops. If no speciation occurs but
 ### Derivation of expected effect of dispersal {#sec-setback}
 
 
-The decrease in probability of full speciation with increasing abundance hinges on how dispersal increases the necessary wait time ($\tau$) to full speciation. We model that dispersal effect as adding $\xi$ to $\tau$ for every individual that arrives to a local population via dispersal. This can be thought of as a "setback" toward full speciation, and the expected setback (call it $E[s_i]$ for local population $i$) must depend on abundance for the probability of full specaition to decrease with increasing abundance. Here we derive the expected setback for local population $i$ given the total abundance $N$ of the meta-population and the local abundance $n_i$. 
+The decrease in probability of full speciation with increasing abundance hinges on how dispersal increases the necessary wait time ($\tau$) to full speciation. We model that dispersal effect as adding $\xi$ to $\tau$ for every individual that arrives to a local population via dispersal. This can be thought of as a "setback" toward full speciation, and the expected setback (call it $E[s_i]$ for local population $i$) must depend on abundance for the probability of full specaition to decrease with increasing abundance. Here we derive the expected setback for local population $i$ given the total abundance $J$ of the meta-population and the local abundance $x_i$. 
 
 First the total dispersal rate into population $i$ is
 
 $$
-\frac{\gamma}{n_p} + \frac{m_\text{prop}\gamma}{n_p - 1} (N - n_i)
+\frac{\gamma}{n_p} + \frac{m_\text{prop}\gamma}{n_p - 1} (J - x_i)
 $$
 
 where $n_p$ is the number of populations and the $\frac{1}{n_p}$ or $\frac{1}{n_p - 1}$ terms come from the fact that the local population is chosen uniformly at random.
@@ -120,17 +120,17 @@ where $n_p$ is the number of populations and the $\frac{1}{n_p}$ or $\frac{1}{n_
 Then the expected setback is
 
 $$
-E[s_i \mid N, ~n_i] = \xi \left(\frac{\gamma}{n_p} + \frac{m_\text{prop}\gamma}{n_p - 1} (N - n_i)\right)
+E[s_i \mid J, ~x_i] = \xi \left(\frac{\gamma}{n_p} + \frac{m_\text{prop}\gamma}{n_p - 1} (J - x_i)\right)
 $$
-If we let $n_i = \frac{N}{n_p}$ be the average local population size and plug that in we get
+If we let $x_i = \frac{J}{n_p}$ be the average local population size and plug that in we get
 
-$$
+
 \begin{align}
-E[s_i \mid N] &= \xi \left(\frac{\gamma}{n_p} + \frac{m_\text{prop}\gamma}{n_p - 1} (N - \frac{N}{n_p})\right) \\
-&= \frac{\xi\gamma}{n_p} + \frac{\xi m_\text{prop} \gamma}{n_p - 1}\left(1 - \frac{1}{n_p} \right) N \\
-&= \frac{\xi\gamma}{n_p} + \frac{\xi m_\text{prop}\gamma}{n_p} N
+E[s_i \mid J] &= \xi \left(\frac{\gamma}{n_p} + \frac{m_\text{prop}\gamma}{n_p - 1} (J - \frac{J}{n_p})\right) \\
+&= \frac{\xi\gamma}{n_p} + \frac{\xi m_\text{prop} \gamma}{n_p - 1}\left(1 - \frac{1}{n_p} \right) J \\
+&= \frac{\xi\gamma}{n_p} + \frac{\xi m_\text{prop}\gamma}{n_p} J
 \end{align}
-$$
+
 
 This shows that the expected setback grows linearly with total abundance with a slope of $\frac{\xi m_\text{prop}\gamma}{n_p}$.
 
@@ -203,7 +203,7 @@ pars <- sapply(par_range$param, function(p) {
     as.data.frame()
 
 
-# replace lambda and mu so the are close to same value, otherwise if la >> mu
+# replace lambda and mu so they are close to same value, otherwise if la >> mu
 # we get a runaway simulation
 
 pars[, c("la", "mu")] <- sample_la_mu(
@@ -215,7 +215,7 @@ pars[, c("la", "mu")] <- sample_la_mu(
 )
 
 
-# remove some cases where `la < mu` 
+# remove some cases where `la < mu` so `nrow(pars) == nrep`
 ii <- which(pars$la < pars$mu) |> 
     sample(size = 0.25 * nrep)
 pars <- pars[-ii, ]
@@ -265,8 +265,9 @@ Simulations that did not reach `tmax` clock time are dropped as are any time win
 #| cache: true
 #| dependson: run-sim-parallel
 
-# record numbers of windows before subsetting
+# record numbers of sims and windows before subsetting
 nwin <- nrow(sim_dat)
+nrun_realized <- n_distinct(sim_dat$sim_id)
 
 # remove incomplete runs and initial windows that are more narrow than
 # `0.75 * window_size`
@@ -280,7 +281,7 @@ sim_dat <- group_by(sim_dat, sim_id) |>
 ```
 
 
-A total of `r n_distinct(sim_dat$sim_id) |> format(big.mark = ",")` simulations reached completion out of `r format(nrep, big.mark = ",")` attempts. After removing incomplete simulation runs and initial time bin windows that were too small we are left with `r format(nrow(sim_dat), big.mark = ",")` windows out of `r format(nwin, big.mark = ",")` before filtering.
+A total of `r n_distinct(sim_dat$sim_id) |> format(big.mark = ",")` simulations reached completion out of `r format(nrun_realized, big.mark = ",")` attempts. After removing incomplete simulation runs and initial time bin windows that were too small we are left with `r format(nrow(sim_dat), big.mark = ",")` windows out of `r format(nwin, big.mark = ",")` before filtering.
 
 
 ## Interpreting the simulation experiment {#sec-sim-res}
@@ -1078,6 +1079,7 @@ With the prepared data we can compute a quadratic and linear model of genus rich
 
 To summarize from the main text, our full quadratic model is 
 
+
 $$
 \begin{aligned}
 y_i &\sim \text{BetaGeometric}(\alpha_i, \beta) \\
@@ -1085,6 +1087,7 @@ y_i &\sim \text{BetaGeometric}(\alpha_i, \beta) \\
 \log(\beta) &= b_0
 \end{aligned}
 $$
+
 
 where $x_i$ is average per-species abundance of lineage $i$ and our estimate for the observable diversification probability for lineage $i$ is $1 - \hat{p_i} = 1 - \frac{\alpha_i}{\alpha_i + \beta}$.
 
