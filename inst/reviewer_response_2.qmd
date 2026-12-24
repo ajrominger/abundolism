@@ -50,7 +50,7 @@ Simulations are now stopped based on clock time, not Gillespie iteration. More d
 ::: {.callout-note icon=false}
 ## Response 
 
-We have retained the windowing approach (though now using clock time and not Gillespie iteration) but substantially revised how we analyze windows. The issue with stopping conditions was one of right censoring---we did not observe whether some runs would have eventually speciated because we stopped the simulation before speciation occurred. Stopping either based on Gillespie iteration or based on clock time would have produced this issue. The solution is to use formal methods from survival analysis to deal with these right censored data. Here "survival" is taken to mean not speciating and we model the "risk" of speciating. Survival analysis also deals with the issue that windows at different clock times cannot be directly compared (as the editor points out) because earlier windows inevitably have a lower chance of containing a speciation event. Survival analysis models how the speciation hazard rate changes through time and in response to explanatory variables (namely abundance, but also the simulation model parameters as covariates). The text now details how we apply survival analysis (lines fooo) and presents revised results based on this new survival analysis (lines fooo). Our findings are qualitatively unchanged, specifically we still find strong evidence for a mid-abundance peak in speciation probability.
+We have retained the windowing approach (though now using clock time and not Gillespie iteration) but substantially revised how we analyze windows. The issue with stopping conditions was one of right censoring---we did not observe whether some runs would have eventually speciated because we stopped the simulation before speciation occurred. Stopping either based on Gillespie iteration or based on clock time would have produced this issue. The solution is to use formal methods from survival analysis to deal with these right censored data. Here "survival" is taken to mean not speciating and we model the "risk" of speciating. Survival analysis also deals with the issue that windows at different clock times cannot be directly compared (as the editor points out) because earlier windows inevitably have a lower chance of containing a speciation event. Survival analysis models how the speciation hazard rate changes through time and in response to explanatory variables (namely abundance, but also the simulation model parameters as covariates). The text now details how we apply survival analysis (lines 228-280) and presents revised results based on this new survival analysis (lines 375-395). Our findings are qualitatively unchanged, specifically we still find strong evidence for a mid-abundance peak in speciation probability.
 
 :::
 
@@ -59,7 +59,7 @@ We have retained the windowing approach (though now using clock time and not Gil
 ::: {.callout-note icon=false}
 ## Response 
 
-Incipient speciation can happen at any time (as in Fig. 1) but it requires a patch to be colonized to occur. This is not simply due to more patches meaning greater abundance: if only a single patch were colonized but grew in population such that it received increasingly many incipient speciation events, only the first one would matter. Conversely, if a meta-population is spread across multiple patches, each patch can receive an incipient speciation event that counts, rather than being redundant. We clarify our old wording so this is more obvious and there is no perceived inconsistency between the text and Fig. 1 (lines foooo)
+Incipient speciation can happen at any time (as in Fig. 1) but it requires a patch to be colonized to occur. This is not simply due to more patches meaning greater abundance: if only a single patch were colonized but grew in population such that it received increasingly many incipient speciation events, only the first one would matter. Conversely, if a meta-population is spread across multiple patches, each patch can receive an incipient speciation event that counts, rather than being redundant. We clarify our old wording so this is more obvious and there is no perceived inconsistency between the text and Fig. 1 (lines 140-145 and 174-178)
 
 :::
 
@@ -90,7 +90,7 @@ Fixed
 ::: {.callout-note icon=false}
 ## Response 
 
-No, we now make this clear (lines fooo). We should also note that we now opt for a true emigration model (the source population decrements by one) rather than a dispersal of prologues simplification.
+No, we now make this clear (lines 166-172). We should also note that we now opt for a true emigration model (the source population decrements by one) rather than a dispersal of prologues simplification.
 
 :::
 
@@ -191,7 +191,7 @@ This point relates to the editor's comment. The one-migrant-per-generation resul
 ::: {.callout-note icon=false}
 ## Response 
 
-We are indebted to the reviewer for their thorough analysis, and we agree that our $\xi / n_i$ approach was more problematic than useful. We therefore opt to define the setback as simply $\xi$ as the reviewer suggests. This is also consistent with previously published models, including the original single local community incipient speciation paper (Rosindell et al. 2010. Ecology Letters 13: 716–727) and Tao et al. (2021) who we cite and discuss in the manuscript. We also now add a derivation of the expected setback to the supplement and reference it in the main text (lines fooo).
+We are indebted to the reviewer for their thorough analysis, and we agree that our $\xi / n_i$ approach was more problematic than useful. We therefore opt to define the setback as simply $\xi$ as the reviewer suggests. This is also consistent with previously published models, including the original single local community incipient speciation paper (Rosindell et al. 2010. Ecology Letters 13: 716–727) and Tao et al. (2021) who we cite and discuss in the manuscript. We also now add a derivation of the expected setback to the supplement and reference it in the main text (lines 146-152).
 
 It is worth noting that the previous $\xi / n_i$ approach may have still allowed for some $N$ dependence if, as $N$ increases, the distribution of $n_i$ retain meaningful probability for low $n_i$ values, or, but another way, the variance of $n_i$ grows faster than the mean as $N$ increases. This is because some local populations may remain at low abundance while total $N$ increases, and the derivative of $s_i$ with respect to $N$ while holding $n_i$ constant is positive:
 
@@ -221,9 +221,9 @@ Given the max time of 200 we have also updated our range of parameter values (se
 ::: {.callout-note icon=false}
 ## Response 
 
-We have now centered log abundance at its mean for all analyses (specified in lines fooooo). When reporting the abundance value at which speciation peaks or plotting abundance, we back-transform it to non-centered units (lines fooo and Fig. 4). All discussion of simulation model parameters as covariates (lines fooo) is now in the context of abundance at its mean value.
+We have now centered log abundance at its mean for all analyses (specified in lines 272-280). When reporting the abundance value at which speciation peaks or plotting abundance, we back-transform it to non-centered units (lines 376-379 and Fig. 4). All discussion of simulation model parameters as covariates (lines 380-395) is now in the context of abundance at its mean value.
 
-The presence of interaction terms is now made more clear (lines foo) and they are visualized in Fig. 5 as represented by how the abundance location of the peak in speciation shifts with a 1 SD increase in the covariate (such a shift only occurs because there is an interaction term).
+The presence of interaction terms is now made more clear (lines 389-391) and they are visualized in Fig. 5 as represented by how the abundance location of the peak in speciation shifts with a 1 SD increase in the covariate (such a shift only occurs because there is an interaction term).
 
 :::
 
@@ -232,9 +232,9 @@ The “combined dispersal rate”, γ(1 + mprop), adds two quantities in differe
 ::: {.callout-note icon=false}
 ## Response 
 
-We take the point that $\gamma$ and $m_{prop} \gamma$ are in different units and now analyze them separately (lines fooooo and Figs. 3 and 5). 
+We take the point that $\gamma$ and $m_{prop} \gamma$ are in different units and now analyze them separately (lines 384-386 and Figs. 3 and 5). 
 
-We are now also more careful with our language discussing "per capita dispersal" (lines foooo).
+We are now also more careful with our language discussing "per capita dispersal" (lines 166-172).
 :::
 
 
