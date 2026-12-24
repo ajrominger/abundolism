@@ -177,15 +177,6 @@ All simulation code is written in R [@rcore] using *Rcpp* [@rcpp] and *RcppArmad
 
 ### Simulation experiment
 
-```{r}
-#| label: pars-info-setup
-#| eval: false
-
-
-# loads `par_range`, `np`, `nstep`, `nrep`
-load_supp("par-range")
-```
-
 
 @tbl-pars summarizes the simulation parameters in our model and the range of values we use in our simulation experiment. In all cases, besides $\lambda$ and $\mu$, parameter values are drawn from a uniform distribution. For $\lambda$ and $\mu$, their values are first drawn from uniform distributions conditioned on producing a growth rate $r = \lambda - \mu$ that is bounded between -0.1 and 0.1, and then enriched by 25% for cases where $\lambda > \mu$. We enriched for $\lambda > \mu$ because these parameterizations are most likely to be rejected for not reaching $t_\text{max}$ or speciating before $n_\text{step}$ is reached. A total of `r format(nrep, big.mark = ",", scientific = FALSE)` parameter value combinations are sampled.
 
@@ -260,14 +251,6 @@ kable(par_tab, booktabs = TRUE, format = "latex",
 Parameter values were chosen as a balance between biological realism and computational efficiency: rates are sufficiently fast to allow for abundances to reach levels often found in survey data (e.g. the arthropod survey data we analyze here) within the allowed clock time and number of simulation iterations.
 
 
-```{r}
-#| eval: false
-
-load_supp("run-sim")
-
-
-```
-
 #### Analysis of simulation experiment results
 
 Our primary focus is on the relationship between abundance and incidence of full speciation. We do this by comparing the presence or absence of a full speciation event to species abundance averaged over time and patches. If the incidence of full speciation peaks at intermediate abundances, this will be represented by a statistical model of full speciation having a quadratic relationship with abundance.
@@ -284,12 +267,6 @@ In Cox models that include a simulation model parameter as a covariate, we model
 
 ### Analysis of arthropod richness and abundance from Hawai\`i
 
-```{r}
-#| eval: false
-
-load_supp("arth-data")
-load_supp("miss-gen")
-```
 
 To bring real data to bear on our insights from simulations, we analyze the species richness and average per-species abundance of arthropod genera in Hawai\`i. Endemic arthropods in Hawai\`i are a uniquely ideal study system because, although only an approximation, most arthropod genera only arrived in Hawai\`i once, meaning all endemic species of those genera represent *in situ* diversification [@cowie2008]. For the purpose of our analysis, we proceed with this approximation. The unique situation in Hawai\`i, that each arthropod genus arrived approximately only once on this geologically young archipelago, also avoids the problem that taxonomic ranks are temporally inconsistent at a global level [@avise2011].
 
@@ -456,17 +433,6 @@ fig_covar
 
 ### Relationship between genus abundance and species richness in Hawai\`i arthropods
 
-```{r}
-#| eval: false
-
-load_supp("arth-data")
-load_supp("arth-mod")
-load_supp("lrt")
-load_supp("make-fig-arth")
-load_supp("abund-peak")
-
-arth_mod_ci <- confint(arth_mod)
-```
 
 Arthropods in Hawai\`i show a hump-shaped relationship between abundance and species richness (@fig-arth). There is a clear outlier with higher genus species richness (above 300) than expected based on abundance. This outlier is *Drosophila*, which is not surprising given both the extensive systematics work on Hawaiian *Drosophila* and their unique speciation mechanisms [@ogrady2018], both of which could inflate the group's reported species richness. 
 
