@@ -146,7 +146,7 @@
               <name name-as-sort-order="all" and="text" sort-separator=", " initialize-with=". " delimiter=", " delimiter-precedes-last="never" et-al-min="3" et-al-use-first="1"/>
               <label form="short" prefix=" (" suffix=")," strip-periods="true"/>
             </names>
-            <text variable="container-title" prefix=" " suffix="."/>
+            <text variable="container-title" prefix=" " suffix="." font-style="italic"/>
             <text macro="edition" prefix=" "/>
             <text variable="collection-title" prefix=" " suffix="."/>
             <group suffix=".">
@@ -160,7 +160,7 @@
             <text macro="title" prefix=" "/>
             <text macro="editor-translator" prefix=" "/>
           </group>
-          <text variable="container-title" form="short" prefix=" - "/>
+          <text variable="container-title" form="short" prefix=" - " font-style="italic"/>
           <choose>
             <if variable="page">
               <text variable="volume" prefix=" "/>
@@ -176,7 +176,7 @@
             <text macro="title" prefix=" "/>
             <text macro="editor-translator" prefix=" "/>
           </group>
-          <text variable="container-title" form="short" prefix=" - "/>
+          <text variable="container-title" form="short" prefix=" - " font-style="italic"/>
           <text variable="volume" prefix=" "/>
           <text variable="page" prefix=": " suffix="."/>
         </else>
