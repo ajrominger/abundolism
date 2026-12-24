@@ -107,7 +107,7 @@ If full speciation is achieved the simulation stops. If no speciation occurs but
 ### Derivation of expected effect of dispersal {#sec-setback}
 
 
-The decrease in probability of full speciation with increasing abundance hinges on how dispersal increases the necessary wait time ($\tau$) to full speciation. We model that dispersal effect as adding $\xi$ to $\tau$ for every individual that arrives to a local population via dispersal. This can be thought of as a "setback" toward full speciation, and the expected setback (call it $E[s_i]$ for local population $i$) must depend on abundance for the probability of full specaition to decrease with increasing abundance. Here we derive the expected setback for local population $i$ given the total abundance $J$ of the meta-population and the local abundance $x_i$. 
+The decrease in probability of full speciation with increasing abundance hinges on how dispersal increases the necessary wait time ($\tau$) to full speciation. We model that dispersal effect as adding $\xi$ to $\tau$ for every individual that arrives to a local population via dispersal. This can be thought of as a "setback" toward full speciation, and the expected setback (call it $E[s_i]$ for local population $i$) must depend on abundance for the probability of full speciation to decrease with increasing abundance. Here we derive the expected setback for local population $i$ given the total abundance $J$ of the meta-population and the local abundance $x_i$. 
 
 First the total dispersal rate into population $i$ is
 
@@ -397,7 +397,7 @@ These results are reported in the main text. Here we show how the results from t
 
 
 
-First we build a quadratic model of speciation as a function of abundance to investigate whether there is an intermediate abundance peak in the probability of speciation. Our simulation results present a distinct statistical challenge because we are limited by compute power and thus limited in how long (both in clock time and Gillespie iterations) each simulation replicate can run. Thus, even if speciation was not observed in a given simulation replicate, that does not mean speciation would not eventually occur. The data are right censored. The statistics of survival analysis provides tools to analyze such right-censored data. Specifically the Cox proportional hazard model estimates how the, potentially time varying, rate of an event responds to explanatory variables of interest. In survival analysis the event is death; in our analysis we look at the rate of first speciation.
+First we build a quadratic model of speciation as a function of abundance to investigate whether there is an intermediate abundance peak in the probability of speciation. Our simulation results present a distinct statistical challenge because we are limited by compute power and thus limited in how long (both in clock time and Gillespie iterations) each simulation replicate can run. Thus, even if speciation was not observed in a given simulation replicate, that does not mean speciation would not eventually occur. The data are right censored. The statistics of survival analysis provides tools to analyze such right-censored data. Specifically the Cox proportional hazard model estimates how the potentially time-varying rate of an event responds to explanatory variables of interest. In survival analysis the event is death; in our analysis we look at the rate of first speciation.
 
 The hazard $h(t)$ is the instantaneous rate at which speciation occurs at time $t$ conditional on not having already occurred. A Cox model with a quadratic dependence on abundance predicts this hazard as
 
@@ -421,7 +421,7 @@ H_i(t_1) &= \int_{t_0}^{t_1} h_i(u) du
 
 where $T_{i,\text{speciation}}$ is the time at which replicate $i$ undergoes full speciation.
 
-Integrating $h_i(u)$ requires that we choose a value for $h_0(t)$. We set $h_0(t)$ to be a constant equal to the mean hazard across all simulations, which represents a naive expectation for the baseline hazard of speciation. Thus we can focus the parameters of interest change the estimated probability of speciation. It should be noted that the probability of speciation is a monotonic function of $h_i(t)$, so the significance of explanatory covariates like abundance, including the presence and location of an internal peak in speciation, are insensitive to the choice of $h_0(t)$, that is the utility of the Cox proportional hazard approach.
+Integrating $h_i(u)$ requires that we choose a value for $h_0(t)$. We set $h_0(t)$ to be a constant equal to the mean hazard across all simulations, which represents a naive expectation for the baseline hazard of speciation. Thus we can focus on how the parameters of interest change the estimated probability of speciation. It should be noted that the probability of speciation is a monotonic function of $h_i(t)$, so the significance of explanatory covariates like abundance, including the presence and location of an internal peak in speciation, is insensitive to the choice of $h_0(t)$; that is the utility of the Cox proportional hazard approach.
 
 Below we fit the Cox proportional hazard model.
 
@@ -457,7 +457,7 @@ sim_quad_ci
 
 It should also be noted that the confidence interval for the quadratic term for abundance does not overlap zero in any of the Cox models that included simulation model parameters as covariates along with abundance (see figure below).
 
-We now turn to developing the figure of abundance versus speciation. For the figure we will visualize probability of first speciation rather than speciation hazard. The custom function `pred_cox_prob` in the *abunsolism* package does this for us. These results are reported in the main text, but the code below is used to create the visualization of speciation versus abundance.
+We now turn to developing the figure of abundance versus speciation. For the figure we will visualize probability of first speciation rather than speciation hazard. The custom function `pred_cox_prob` in the *abundolism* package does this for us. These results are reported in the main text, but the code below is used to create the visualization of speciation versus abundance.
 
 ```{r}
 #| label: fig-mk-sim
@@ -761,7 +761,7 @@ plot_grid(p_nu, p_tau, p_xi,
 
 ```
 
-@fig-mk-param-ci shows estimated effect sizes and 95% CIs of the effects of the simulation model parameters, along with the estimated quadratic term for abundance, on the relative hazard of speciation (or equivalently probability of first speciation). In all models the  95% CI of the quadratic abundance term never overlaps 0, indicating the hump at intermediate abundance persists.
+@fig-mk-param-ci shows estimated effect sizes and 95% CIs of the effects of the simulation model parameters, along with the estimated quadratic term for abundance, on the relative hazard of speciation (or equivalently probability of first speciation). In all models the 95% CI of the quadratic abundance term never overlaps 0, indicating the hump at intermediate abundance persists.
 
 
 
@@ -884,7 +884,7 @@ fig_covar
 
 
 
-In the main analysis we use a bin window size of `r window_size` time units. Here we re-run the analysis with windows of 5 or 20 to evaluate the impact of window size. @fig-window shows the intermediate abundance hump remains in the two alternative bin window sizes. 
+In the main analysis we use a bin window size of `r window_size` time units. Here we re-run the analysis with windows of 5 or 20 to evaluate the impact of window size. @fig-window shows that the intermediate abundance hump remains in the two alternative bin window sizes. 
 
 ```{r}
 #| label: sim-window
@@ -1235,7 +1235,7 @@ filter(gen_rich, status %in% c("end", "in survey")) |>
     ylab("Number of species in genus")
 ```
 
-Any evaluation of how these missing genera might change the relationship of average per-species abundance and genus richness (estimated in @sec-arth-mod) will be compromised because it is impossible to know the abundances of the species in the missing genera. These genera could be absent from the survey data because their constituent species are rare (i.e. low average per-species abundance) or because their constituent species are restricted to different habitats and/or islands (i.e. potentially high average per-species abundance found elsewhere). However, for the sake of producing any kind of evaluation, we assume that if any of these missing genera were to be present in the survey data, they would be very rare. Thus, we re-run our analysis of the relationship between average per-species abundance and genus richness with artificial data (representing these missing genera) augmented onto the real data. We augment the data with the real species richness of each missing genus and an average per-species abundance of 1. The analysis of these augmented data yields the same answer: the hump-shaped relationship between average per-species abundance and genus richness is strongly supported by a likelihood ratio test
+Any evaluation of how these missing genera might change the relationship of average per-species abundance and genus richness (estimated in @sec-arth-mod) will be compromised because it is impossible to know the abundances of the species in the missing genera. These genera could be absent from the survey data because their constituent species are rare (i.e. low average per-species abundance) or because their constituent species are restricted to different habitats and/or islands (i.e. potentially high average per-species abundance found elsewhere). However, for the sake of producing any kind of evaluation, we assume that if any of these missing genera were to be present in the survey data, they would be very rare. Thus, we re-run our analysis of the relationship between average per-species abundance and genus richness with artificial data (representing these missing genera) augmented onto the real data. We augment the data with the real species richness of each missing genus and an average per-species abundance of 1. The analysis of these augmented data yields the same answer: the hump-shaped relationship between average per-species abundance and genus richness is strongly supported by a likelihood ratio test.
 
 ```{r}
 #| label: what-if
