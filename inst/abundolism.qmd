@@ -164,8 +164,8 @@ The maximum number of iterations $n_\text{step}$ is a safegaurd against excessiv
 #|     but do not lead to full speciation unless
 #|     the population persists for at least a duration of $\tau$ (possibly 
 #|     more in the face of immigration). If full speciation occurs the 
-#|     simulation stops. If no speciation occurs but the maximum number of 
-#|     iterations is reached, the simulation likewise stops.
+#|     simulation stops. If no speciation occurs but either $t_\text{max}$ time
+#|     or $n_\text{step}$ iterations are reached, the simulation likewise stops.
 #| echo: false
 #| message: false
 
@@ -384,7 +384,7 @@ fig_la_mu
 ```
 
 
-@fig-g shows how overall dispersal rates from global or local sources influence abundance. Only when growth rate is low does dispersal rate increase abundance, consistent with small abundances being maintained by immigration via a rescue-effect-like mechanisms [@brown1977].
+@fig-g shows how overall dispersal rates from global or local sources influence abundance. Only when growth rate is negative does dispersal rate increase abundance, albeit modestly, consistent with small abundances being maintained by immigration via a rescue-effect-like mechanisms [@brown1977].
 
 ```{r}
 #| label: fig-g
@@ -432,7 +432,7 @@ sim_fig
 
 @fig-param-ci shows the estimated effects on relative hazard of speciation from Cox models that include simulation model parameters as covariates interacting with abundance. After accounting for the hump-shaped effects of abundance on hazard of speciation, incipient speciation rate $\nu$ and growth rate $\lambda - \mu$ both have positive impacts on hazard of speciation. Conversely, $\tau$ (the base wait time to speciation), $\xi$ (the strength of the effect of dispersal on slowing down full speciation), and both dispersal rates (global and local) have significant negative impacts on hazard of speciation. Across all Cox models with simulation model covariates, the 95% CI of the quadratic term for abundance never crosses zero. 
 
-@fig-param-ci also shows how, within each model, the location of peak speciation probability shifts with a one standard deviation increase in the simulation model covariate. Estimating this shift in peak speciation is possible because we include interactions terms in each Cox model between quadratic abundance and simulation model covariates. A one SD increase in either $\nu$ or $\xi$ shifts the peak toward lower abundance, while a one SD increase in $\tau$ or growth rate shifts the peak toward higher abundance. A one SD increase in either dispersal rate minimally affest the position of the speciation peak.
+@fig-param-ci also shows how, within each model, the location of peak speciation probability shifts with a one standard deviation increase in the simulation model covariate. Estimating this shift in peak speciation is possible because we include interactions terms in each Cox model between quadratic abundance and simulation model covariates. A one SD increase in either $\nu$ or $\xi$ shifts the peak toward lower abundance, while a one SD increase in $\tau$ or growth rate shifts the peak toward higher abundance. A one SD increase in either dispersal rate minimally affects the position of the speciation peak.
 
 
 ```{r}
@@ -471,7 +471,7 @@ arth_mod_ci <- confint(arth_mod)
 
 Arthropods in Hawai\`i show a hump-shaped relationship between abundance and species richness (@fig-arth). There is a clear outlier with higher genus species richness (above 300) than expected based on abundance. This outlier is *Drosophila*, which is not surprising given both the extensive systematics work on Hawaiian *Drosophila* and their unique speciation mechanisms [@ogrady2018], both of which could inflate the group's reported species richness. 
 
-The hump-shaped relationship is captured by a quadratic generalized beta-geometric model with sample size $n = `r nrow(gen)`$ and coefficients *intercept =* `r format(round(arth_mod$coefficients[1], 3), nsmall = 3)` (95% CI: [`r paste(format(round(arth_mod_ci[1, ], 3), nsmall = 3), collapse = ", ")`]), *linear term =* `r format(round(arth_mod$coefficients[2], 3), nsmall = 3)` (95% CI: [`r paste(format(round(arth_mod_ci[2, ], 3), nsmall = 3), collapse = ", ")`]), *quadratic term =* `r format(round(arth_mod$coefficients[3], 3), nsmall = 3)` (95% CI: [`r paste(format(round(arth_mod_ci[3, ], 3), nsmall = 3), collapse = ", ")`]). 95% CIs are Wald confidence intervals. Coefficient values are reported on the link scale (i.e. as in eq. \ref{eq-link}). The location of maximum predicted genus richness (and therefore $1 - \hat{p}$) is `r round(exp(log_arth_peak), 3)` with 95% CI [`r paste(round(exp(log_arth_peak_ci), 3), collapse = ", ")`].
+The hump-shaped relationship is captured by a quadratic generalized beta-geometric model with sample size $n = `r nrow(gen)`$ and coefficients *intercept =* `r format(round(arth_mod$coefficients[1], 3), nsmall = 3)` (95% CI: [`r paste(format(round(confint(arth_mod)[1, ], 3), nsmall = 3), collapse = ", ")`]), *linear term =* `r format(round(arth_mod$coefficients[2], 3), nsmall = 3)` (95% CI: [`r paste(format(round(confint(arth_mod)[2, ], 3), nsmall = 3), collapse = ", ")`]), *quadratic term =* `r format(round(arth_mod$coefficients[3], 3), nsmall = 3)` (95% CI: [`r paste(format(round(confint(arth_mod)[3, ], 3), nsmall = 3), collapse = ", ")`]). 95% CIs are Wald confidence intervals. Coefficient values are reported on the link scale (i.e. as in eq. \ref{eq-link}). The location of maximum predicted genus richness (and therefore $1 - \hat{p}$) is `r round(exp(log_arth_peak), 3)` with 95% CI [`r paste(round(exp(log_arth_peak_ci), 3), collapse = ", ")`].
 
 A likelihood ratio test comparing quadratic and linear models of genus richness across average per-species abundance favors the quadratic model with a likelihood ratio of `r round(arth_lrt$Chisq[2], 3)` and a *P*-value of `r round(arth_lrt[["Pr(>Chisq)"]][2], 5)` from a $\chi^2$ distribution with $d.f.$ = `r arth_lrt$Df[2]`. Removing *Drosophila* has no meaningful impact on the relationship or the statistical significance of the quadratic term (see \ssec{sec-bgeom}).
 
@@ -509,7 +509,7 @@ Our results are novel in that they go against the widespread assumption that mor
 
 We arrive at these results by building on established modeling frameworks [@hubbell2001; @rosindell2010protracted], but we explore how abundance drives total dispersal, in turn swamping regional differentiation [@price2004; @claramunt2012; @czekanski2019; @birand2012; @ashby2020; @ciccheto2024]. The model produces realistic patterns of abundance as responding to growth rate and, when growth rate is low, responding to dispersal via a rescue-effect like mechanism [@brown1977]. 
 
-The Cox models including either global or local dispersal both showed dispersal to have a negative effect on speciation, as would be expected from the mechanics of our simulation model (@fig-param-ci). Neither dispersal rates were estimated by their respective Cox models to substantially shift the location of peak speciation hazard along the abundance axis. 
+The Cox models including either global or local dispersal both showed dispersal to have a negative effect on speciation, as would be expected from the mechanics of our simulation model (@fig-param-ci). These relationships, and indeed the relationship of every simulation model parameter with speciation, are shown in full detail in the supplement (\sfig{fig-covar}). 
 
 The fact that greater incipient speciation rate increases the chance of full speciation is not surprising, more incipient events yield more random trials for possible full speciation. Similarly, the shift in peak speciation toward lower abundance with greater incipient speciation rate is likely due to a shorter total wait time to full speciation because incipient speciation happens more quickly. Greater growth rate is seen to increase abundance no matter if speciation occurs or not (@fig-la-mu); thus the peak in speciation is shifted toward higher abundance by increased growth rate.
 
