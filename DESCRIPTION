@@ -16,7 +16,9 @@ Imports:
     ggplot2,
     ggpointdensity,
     cowplot,
-    scales
+    scales,
+    dplyr,
+    survival
 Suggests:
     knitr
 LinkingTo: Rcpp, RcppArmadillo
