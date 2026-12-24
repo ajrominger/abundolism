@@ -42,6 +42,8 @@ More detail is again provided below in response to Reviewer 1, but in short, we 
 
 Simulations are now stopped based on clock time, not Gillespie iteration. More detail provided below.
 
+Note: fewer simulations reach tmax when la > mu (fooooo)
+
 :::
 
 - Regarding the windowing approach, I think it can potentially solve the problem that the "period over which abundance is estimated depends directly on the response variable itself" (reviewer 2's original comment 1), but not in its current form. There is the problem again of windows having different length in terms of clock time (reviewer 1's comment 3), but if I understood correctly, you also seem to pool all windows for the analyses. Thus the problem remains that simulations that run for longer because there is no speciation contain windows at later times where population sizes are potentially larger (or just different). I think this can contribute to producing the descending arm. To fix these problems, I think you have to delineate the windows based on clock time, not Gillespie algorithms, as pointed out by the reviewer, and you can only really compare windows at the same time with each other. Maybe this can be done by including window time as additional predictor into the GLMM and thus controlling for its effect.
@@ -95,7 +97,34 @@ For a patch of typical size (ni ≈ N̄), this is γξ/(npni) + mpropγξ. The l
 
 This point relates to the editor's comment. The one-migrant-per-generation result is that differentiation depends on Nm, the number of migrants, and not on the migrant fraction m. In Wright's island model, each migrant shifts allele frequencies by about 1/N. Drift, the differentiating force, also acts at a rate of about 1/N, so FST ≈ 1/(1 + 4Nm). In the present model, the differentiating force (the clock) does not depend on ni. The ξ/ni rule therefore makes homogenization depend on the migrant fraction, which is the opposite of the result cited in its support (L149–154 and the response to the editor). Two rules would be consistent with the Nm logic: a constant setback per migrant, or a ξ/ni setback combined with a divergence clock that slows with ni, as in drift-driven divergence. Under either rule, swamping increases with abundance, as the verbal argument requires. I therefore ask again that the authors (i) show the realised setback per unit time as a function of abundance, or derive it as above, and (ii) present results under at least one alternative rule. The prediction in the response that a constant ξ would “exacerbate a hump” has not been tested, and the change requires a single line of code.
 
+:::
+## Response
+
+We are indebted to the reviewer for their thorough analysis, and we agree that our $\xi / n_i$ approach was more problematic than useful. We therefore opt to define the setback as simply $\xi$. This is also consistent with previously published models, including the original single local community incipient speciation paper (Rosindell et al. 2010. Ecology Letters 13: 716–727) and Tao et al. (2021) who we cite and discuss in the manuscript. We also now add an analysis of how the wait time to full speciation is observed to depend on population size in our simulations.
+
+We should note that we analyze our simulation (and the real data on arthropods) not in terms of $n_i$ but in terms of $N / n_p$. It is also worth noting that our simulation, being birth-death-immigration until the point of full specaition, produces negative binomially distributed local population sizes. The negative binomial, being right skewed, means that more than half of the population sizes should be expected to be below the mean $N / n_p$. Therefore, in the old version with each immigrant contributing $\xi/n_i$ setback, the expected setback will be $(\xi / n_i) (\gamma / n_p + m_{prop} \gamma N / n_p)$ (as the reviewer derived) and for the majority of cases where $n_i < N / n_p$ the local dispersal contribution to $s_i$ would increase with abundance. 
+:::
+
+
 3. I appreciate the windowing approach. However, windows are defined as a fixed number of Gillespie iterations (L226–229; S3.1). The real time spanned by one iteration is exponentially distributed with rate R ≈ γ + N(λ + μ + ν + mpropγ), so the duration of a window scales roughly as 1/N. Across the range of abundances in Fig. 2 (about 1 to 104), window durations therefore differ by several orders of magnitude. For example, with a total abundance of 1,000 and λ + μ ≈ 4 (the midpoint of the sampled ranges), R ≈ 4,000. A 100-iteration window then spans about 0.025 time units, and a whole run of 10,000 iterations about 2.5 time units. Full speciation requires at least τ = 20–200 time units. The probability of a speciation event in a window is therefore lower at high abundance for a purely mechanical reason: high-abundance windows contain very little time. This alone can generate a descending arm. The same constraint applies to whole runs. With constant λ > μ, populations grow without bound (L330), and each run is capped at 10,000 iterations, so these runs reach high abundance but cover little real time. Abundance is therefore not only an emergent property, as the response argues. In this design, it is also confounded with the amount of simulated time available for the process under study.
 
-4. In S4.2, the covariates interact with log_abund and I(log_abund^2), and log abundance is not centred. The “estimated effect” of each covariate in Fig. 5 is therefore its effect at log abundance = 0, i.e. at a mean of one individual in the whole metapopulation, where speciation essentially never occurs. Statements such as “after accounting for abundance, τ … and combined dispersal rate … have no significant impact” (L349–351), and the Discussion that builds on them (L401–408), do not follow from these estimates. Please centre log abundance (e.g. at the estimated peak) or report average marginal effects, and show the interaction terms. The “combined dispersal rate”, γ(1 + mprop), adds two quantities in different units: the total (not per-capita) immigration rate from the source pool, γ, and the per-capita local emigration rate, mpropγ. Because mprop ≤ 0.1, the covariate is almost entirely γ. It therefore hardly represents the per-capita local dispersal through which abundance is hypothesized to act, even though L403–404 calls it “per capita dispersal”. Please analyze γ and mpropγ separately.
+4. In S4.2, the covariates interact with log_abund and I(log_abund^2), and log abundance is not centred. The “estimated effect” of each covariate in Fig. 5 is therefore its effect at log abundance = 0, i.e. at a mean of one individual in the whole metapopulation, where speciation essentially never occurs. Statements such as “after accounting for abundance, τ … and combined dispersal rate … have no significant impact” (L349–351), and the Discussion that builds on them (L401–408), do not follow from these estimates. Please centre log abundance (e.g. at the estimated peak) or report average marginal effects, and show the interaction terms. 
+
+::: {.callout-note icon=false}
+## Response 
+
+We have now centered log abundance fooooo
+
+:::
+
+The “combined dispersal rate”, γ(1 + mprop), adds two quantities in different units: the total (not per-capita) immigration rate from the source pool, γ, and the per-capita local emigration rate, mpropγ. Because mprop ≤ 0.1, the covariate is almost entirely γ. It therefore hardly represents the per-capita local dispersal through which abundance is hypothesized to act, even though L403–404 calls it “per capita dispersal”. Please analyze γ and mpropγ separately.
+
+::: {.callout-note icon=false}
+## Response 
+
+We take the point that $\gamma$ and $m_{prop} \gamma$ are in different units and now analyze them separately (fooooo). It should be noted that our simulations assume that dispersal from the global source pool also adds to $\tau$ in the same way as local dispersal and thus equally delays the prospect of full speciation. Because both sources of dispersal add to $\tau$, their affects are similar across separate analyses, and both in the expected direction of less full speciation at higher values of $\gamma$ and $m_{prop} \gamma$.
+
+We are now also more careful with our language discussing "per capita dispersal" (foooo).
+:::
+
 
