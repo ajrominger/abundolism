@@ -898,21 +898,7 @@ of speciation versus abundance.
                     \AttributeTok{length.out =} \DecValTok{100}\NormalTok{)}
 \NormalTok{)}
 
-\CommentTok{\# predict on linear scale (\textasciigrave{}type = "lp"\textasciigrave{}) so our CI is bounded below by 0}
-\CommentTok{\# rather than being able to go negative}
-\NormalTok{lp }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(sim\_mod, }\AttributeTok{newdata =}\NormalTok{ newx, }\AttributeTok{type =} \StringTok{"lp"}\NormalTok{, }\AttributeTok{se.fit =} \ConstantTok{TRUE}\NormalTok{)}
-
-\CommentTok{\# df for ribbon plotting}
-\NormalTok{sim\_pred }\OtherTok{\textless{}{-}} \FunctionTok{mutate}\NormalTok{(}
-\NormalTok{    newx,}
-    \CommentTok{\# un{-}centered, un{-}logged abundance for plotting}
-    \AttributeTok{mean\_pop\_size =} \FunctionTok{exp}\NormalTok{(log\_abund }\SpecialCharTok{+} \FunctionTok{mean}\NormalTok{(}\FunctionTok{log}\NormalTok{(sim\_dat}\SpecialCharTok{$}\NormalTok{mean\_pop\_size))),}
-    \CommentTok{\# convert linear scale to risk with \textasciigrave{}exp\textasciigrave{}}
-    \AttributeTok{ci\_lo =} \FunctionTok{exp}\NormalTok{(lp}\SpecialCharTok{$}\NormalTok{fit }\SpecialCharTok{{-}} \DecValTok{2} \SpecialCharTok{*}\NormalTok{ lp}\SpecialCharTok{$}\NormalTok{se.fit),}
-    \AttributeTok{ci\_hi =} \FunctionTok{exp}\NormalTok{(lp}\SpecialCharTok{$}\NormalTok{fit }\SpecialCharTok{+} \DecValTok{2} \SpecialCharTok{*}\NormalTok{ lp}\SpecialCharTok{$}\NormalTok{se.fit)}
-\NormalTok{)}
-
-
+\CommentTok{\# predicted probability of full speciation within one window, with CI}
 \NormalTok{sim\_pred }\OtherTok{\textless{}{-}} \FunctionTok{pred\_cox\_prob}\NormalTok{(sim\_mod, }\AttributeTok{length\_out =} \DecValTok{100}\NormalTok{) }\SpecialCharTok{|\textgreater{}} 
     \FunctionTok{mutate}\NormalTok{(}
         \CommentTok{\# un{-}centered, un{-}logged abundance for plotting}
@@ -1085,10 +1071,10 @@ fitting Cox models.
 \end{Highlighting}
 \end{Shaded}
 
-We can visualize these hazard models in the same way we looked at the
-relative hazard of speciation across abundance. Figure~\ref{fig-covar}
-shows that the relative speciation hazard changes in expected ways with
-respect to the tunable parameters of the simulation model.
+We can visualize these models in the same way we looked at the
+probability of first speciation across abundance. Figure~\ref{fig-covar}
+shows that the probability of first speciation changes in expected ways
+with respect to the tunable parameters of the simulation model.
 
 \begin{Shaded}
 \begin{Highlighting}[]
@@ -1192,25 +1178,19 @@ indicating the hump at intermediate abundance persists.
         \CommentTok{\# quadratic abundance and covariate coefs}
 \NormalTok{        params }\OtherTok{\textless{}{-}}\NormalTok{ x[}\DecValTok{2}\SpecialCharTok{:}\DecValTok{3}\NormalTok{, ]}
         
-        \CommentTok{\# this model\textquotesingle{}s own peak (covariate held at its mean, i.e. z = 0),}
-        \CommentTok{\# relative to the peak from the quadratic{-}abundance{-}only model}
-        \CommentTok{\# (\textasciigrave{}abund\_peak\textasciigrave{}, from \textasciigrave{}sim{-}hump{-}loc\textasciigrave{})}
-\NormalTok{        baseline\_peak }\OtherTok{\textless{}{-}} \FunctionTok{exp}\NormalTok{(}\SpecialCharTok{{-}}\NormalTok{x[}\DecValTok{1}\NormalTok{, }\DecValTok{3}\NormalTok{] }\SpecialCharTok{/}\NormalTok{ (}\DecValTok{2} \SpecialCharTok{*}\NormalTok{ x[}\DecValTok{2}\NormalTok{, }\DecValTok{3}\NormalTok{]) }\SpecialCharTok{+} 
-                                 \FunctionTok{mean}\NormalTok{(}\FunctionTok{log}\NormalTok{(sim\_dat}\SpecialCharTok{$}\NormalTok{mean\_pop\_size)))}
-\NormalTok{        peak\_dot }\OtherTok{\textless{}{-}}\NormalTok{ baseline\_peak }\SpecialCharTok{{-}}\NormalTok{ abund\_peak}
-        
         \CommentTok{\# shift in peak with a 1 SD increase in the covariate, starting}
-        \CommentTok{\# from this model\textquotesingle{}s own peak}
+        \CommentTok{\# from this model\textquotesingle{}s own peak at the covariate\textquotesingle{}s mean (z = 0)}
 \NormalTok{        d\_peak }\OtherTok{\textless{}{-}} \FunctionTok{delta\_peak}\NormalTok{(x[}\DecValTok{1}\NormalTok{, }\DecValTok{3}\NormalTok{], x[}\DecValTok{2}\NormalTok{, }\DecValTok{3}\NormalTok{], x[}\DecValTok{4}\NormalTok{, }\DecValTok{3}\NormalTok{], x[}\DecValTok{5}\NormalTok{, }\DecValTok{3}\NormalTok{], }
                              \FunctionTok{mean}\NormalTok{(}\FunctionTok{log}\NormalTok{(sim\_dat}\SpecialCharTok{$}\NormalTok{mean\_pop\_size)))}
         
 \NormalTok{        out }\OtherTok{\textless{}{-}} \FunctionTok{rbind}\NormalTok{(params, }
                      \CommentTok{\# first 2 elements of below are not a CI; \textasciigrave{}97.5 \%\textasciigrave{}}
-                     \CommentTok{\# (\textasciigrave{}ci\_hi\textasciigrave{} after renaming) gives the dot position and}
+                     \CommentTok{\# (\textasciigrave{}ci\_hi\textasciigrave{} after renaming) gives the arrow\textquotesingle{}s starting}
+                     \CommentTok{\# point (0 = this model\textquotesingle{}s own peak, no shift) and}
                      \CommentTok{\# \textasciigrave{}2.5 \%\textasciigrave{} (\textasciigrave{}ci\_low\textasciigrave{}) gives where the arrow points to}
-                     \FunctionTok{cbind}\NormalTok{(}\StringTok{\textasciigrave{}}\AttributeTok{2.5 \%}\StringTok{\textasciigrave{}} \OtherTok{=}\NormalTok{ peak\_dot }\SpecialCharTok{+}\NormalTok{ d\_peak, }
-                           \StringTok{\textasciigrave{}}\AttributeTok{97.5 \%}\StringTok{\textasciigrave{}} \OtherTok{=}\NormalTok{ peak\_dot, }
-                           \AttributeTok{Estimate =}\NormalTok{ peak\_dot))}
+                     \FunctionTok{cbind}\NormalTok{(}\StringTok{\textasciigrave{}}\AttributeTok{2.5 \%}\StringTok{\textasciigrave{}} \OtherTok{=}\NormalTok{ d\_peak, }
+                           \StringTok{\textasciigrave{}}\AttributeTok{97.5 \%}\StringTok{\textasciigrave{}} \OtherTok{=} \DecValTok{0}\NormalTok{, }
+                           \AttributeTok{Estimate =} \DecValTok{0}\NormalTok{))}
         
         
         \CommentTok{\# add columns}
@@ -1247,14 +1227,15 @@ indicating the hump at intermediate abundance persists.
         \AttributeTok{labeller =} \FunctionTok{as\_labeller}\NormalTok{(}
             \FunctionTok{c}\NormalTok{(}\AttributeTok{covar =} \StringTok{"Estimated effect"}\NormalTok{, }
               \AttributeTok{quad\_abund =} \StringTok{"Estimated}\SpecialCharTok{\textbackslash{}n}\StringTok{quadratic term"}\NormalTok{, }
-              \AttributeTok{delta\_peak =} \StringTok{"Peak location vs.}\SpecialCharTok{\textbackslash{}n}\StringTok{abundance{-}only model"}\NormalTok{)}
+              \AttributeTok{delta\_peak =} \StringTok{"Shift in peak location}\SpecialCharTok{\textbackslash{}n}\StringTok{with +1 SD covariate"}\NormalTok{)}
 \NormalTok{        ), }
         \AttributeTok{switch =} \StringTok{"x"}
 \NormalTok{    ) }\SpecialCharTok{+}
     \FunctionTok{geom\_vline}\NormalTok{(}\AttributeTok{xintercept =} \DecValTok{0}\NormalTok{, }\AttributeTok{linetype =} \DecValTok{2}\NormalTok{) }\SpecialCharTok{+}
     \FunctionTok{geom\_segment}\NormalTok{(}\AttributeTok{data =} \FunctionTok{filter}\NormalTok{(cis, type }\SpecialCharTok{==} \StringTok{"delta\_peak"}\NormalTok{), }
                  \AttributeTok{arrow =} \FunctionTok{arrow}\NormalTok{(}\AttributeTok{length =} \FunctionTok{unit}\NormalTok{(}\DecValTok{8}\NormalTok{, }\StringTok{"pt"}\NormalTok{))) }\SpecialCharTok{+}
-    \FunctionTok{geom\_point}\NormalTok{(}\AttributeTok{mapping =} \FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ Estimate)) }\SpecialCharTok{+}
+    \FunctionTok{geom\_point}\NormalTok{(}\AttributeTok{data =} \FunctionTok{filter}\NormalTok{(cis, type }\SpecialCharTok{!=} \StringTok{"delta\_peak"}\NormalTok{), }
+               \AttributeTok{mapping =} \FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ Estimate)) }\SpecialCharTok{+}
     \FunctionTok{theme\_cowplot}\NormalTok{() }\SpecialCharTok{+}
     \FunctionTok{theme}\NormalTok{(}\AttributeTok{panel.border =} \FunctionTok{element\_rect}\NormalTok{(}\AttributeTok{color =} \StringTok{"black"}\NormalTok{, }\AttributeTok{linewidth =} \FloatTok{0.5}\NormalTok{), }
           \AttributeTok{strip.placement =} \StringTok{"outside"}\NormalTok{, }
@@ -1281,10 +1262,9 @@ covariate along with the hump-shaped relationship effect of abundance.
 Estimated effect sizes and 95\% confidence intervals are shown in the
 left hand panel. The quadratic term for abundance from each model is
 shown in the middle panel. The right hand panel shows, for each model,
-where its own estimated peak in speciation hazard falls (dot) relative
-to the peak from the model with only a hump-shaped effect of abundance
-(the 0 line), as well as how that peak shifts (arrow) with a one
-standard deviation increase in the simulation model parameter.}
+how its own estimated peak in speciation hazard shifts (arrow) with a
+one standard deviation increase in the simulation model parameter,
+relative to that model's own peak at the covariate's mean (the 0 line).}
 
 \end{figure}%
 
@@ -1365,20 +1345,12 @@ The below code makes the visualization for Figure~\ref{fig-window}.
                         \AttributeTok{length.out =} \DecValTok{100}\NormalTok{)}
 \NormalTok{    )}
 
-    \CommentTok{\# predict on linear scale (\textasciigrave{}type = "lp"\textasciigrave{}) so our CI is bounded below by 0}
-    \CommentTok{\# rather than being able to go negative}
-\NormalTok{    lp }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(mod, }\AttributeTok{newdata =}\NormalTok{ newx, }\AttributeTok{type =} \StringTok{"lp"}\NormalTok{, }\AttributeTok{se.fit =} \ConstantTok{TRUE}\NormalTok{)}
-
-    \CommentTok{\# df for ribbon plotting}
-\NormalTok{    pred }\OtherTok{\textless{}{-}} \FunctionTok{mutate}\NormalTok{(}
-\NormalTok{        newx,}
-        \CommentTok{\# un{-}centered, un{-}logged abundance for plotting}
-        \AttributeTok{mean\_pop\_size =} \FunctionTok{exp}\NormalTok{(log\_abund }\SpecialCharTok{+} \FunctionTok{mean}\NormalTok{(}\FunctionTok{log}\NormalTok{(dat}\SpecialCharTok{$}\NormalTok{mean\_pop\_size))),}
-        \CommentTok{\# convert linear scale to risk with \textasciigrave{}exp\textasciigrave{}}
-        \AttributeTok{fit =} \FunctionTok{exp}\NormalTok{(lp}\SpecialCharTok{$}\NormalTok{fit),}
-        \AttributeTok{ci\_lo =} \FunctionTok{exp}\NormalTok{(lp}\SpecialCharTok{$}\NormalTok{fit }\SpecialCharTok{{-}} \DecValTok{2} \SpecialCharTok{*}\NormalTok{ lp}\SpecialCharTok{$}\NormalTok{se.fit),}
-        \AttributeTok{ci\_hi =} \FunctionTok{exp}\NormalTok{(lp}\SpecialCharTok{$}\NormalTok{fit }\SpecialCharTok{+} \DecValTok{2} \SpecialCharTok{*}\NormalTok{ lp}\SpecialCharTok{$}\NormalTok{se.fit)}
-\NormalTok{    )}
+    \CommentTok{\# predicted probability of full speciation within one window, with CI}
+\NormalTok{    pred }\OtherTok{\textless{}{-}} \FunctionTok{pred\_cox\_prob}\NormalTok{(mod, }\AttributeTok{newdata =}\NormalTok{ newx) }\SpecialCharTok{|\textgreater{}}
+        \FunctionTok{mutate}\NormalTok{(}
+            \CommentTok{\# un{-}centered, un{-}logged abundance for plotting}
+            \AttributeTok{mean\_pop\_size =} \FunctionTok{exp}\NormalTok{(log\_abund }\SpecialCharTok{+} \FunctionTok{mean}\NormalTok{(}\FunctionTok{log}\NormalTok{(dat}\SpecialCharTok{$}\NormalTok{mean\_pop\_size)))}
+\NormalTok{        )}
 
     \FunctionTok{spec\_prob\_plot}\NormalTok{(dat, pred, mean\_pop\_size, }\AttributeTok{xlab =} \StringTok{"Abundance"}\NormalTok{, }\AttributeTok{xlog =} \ConstantTok{TRUE}\NormalTok{)}
 \NormalTok{\}}
@@ -1426,8 +1398,8 @@ Warning: Removed 1 row containing non-finite outside the scale range
 
 \caption{\label{fig-window}Effect of window size on relationship between
 abundance and full speciation within a window. In both cases of window
-size = 5 or 20, a mid-abundance hump in relative speciation hazard is
-observed.}
+size = 5 or 20, a mid-abundance hump in probability of full speciation
+is observed.}
 
 \end{figure}%
 
