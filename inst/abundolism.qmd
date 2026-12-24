@@ -428,9 +428,9 @@ sim_fig
 
 ### Effects of simulation model parameters on probability of speciation
 
-@fig-param-ci shows the estimated effects on relative hazard of speciation from Cox models that include simulation model parameters as covariates interacting with abundance. After accounting for the hump-shaped effects of abundance on hazard of speciation, incipient speciation rate $\nu$ and growth rate $\lambda - \mu$ both have positive impacts on hazard of speciation. Conversely, $\tau$ (the base wait time to speciation), $\xi$ (the strength of the effect of dispersal on slowing down full speciation), and both dispersal rates (global and local) have significant negative impacts on hazrad of speciation. Across all Cox models, the 95% CI of the quadratic term for abundance never crosses zero. 
+@fig-param-ci shows the estimated effects on relative hazard of speciation from Cox models that include simulation model parameters as covariates interacting with abundance. After accounting for the hump-shaped effects of abundance on hazard of speciation, incipient speciation rate $\nu$ and growth rate $\lambda - \mu$ both have positive impacts on hazard of speciation. Conversely, $\tau$ (the base wait time to speciation), $\xi$ (the strength of the effect of dispersal on slowing down full speciation), and both dispersal rates (global and local) have significant negative impacts on hazard of speciation. Across all Cox models, the 95% CI of the quadratic term for abundance never crosses zero. 
 
-@fig-param-ci also shows how the interaction terms of these Cox models with simulation model covariates lead to different estimates for the location on the abundance axis of peak speciation hazard.  Relative to the Cox model with only a hump-shaped relationship with abundance, including covariates for either $\xi$ or growth rate shift the location of the peak down, while including covariates for $\tau$ and both dispersal rates shifts the peak up. The Cox model including $\nu$ did not meaningfully shift the location of the peak compared to the abundance-only model.
+@fig-param-ci also shows how, within each model, the location of peak speciation probability shifts with a one standard deviation increase in the simulation model covariate. A one SD increase in either $\xi$ or growth rate shifts the peak toward lower abundance, while a one SD increase in $\tau$ or either dispersal rate shifts the peak toward higher abundance. A one SD increase in $\nu$ did not meaningfully shift the location of the peak.
 
 
 ```{r}
@@ -438,18 +438,16 @@ sim_fig
 #| fig-width: 8
 #| fig-height: 3
 #| fig-cap: |
-#|     Summary of different GLMMs predicting speciation probability. Different
-#|     models are shown across the y-axis, labeled by the simulation model
+#|     Summary of different Cox models predicting relative speciation hazard. 
+#|     Models are shown across the y-axis, labeled by the simulation model
 #|     parameter included as a covariate along with the hump-shaped relationship
 #|     effect of abundance. Estimated effect sizes and 95% confidence intervals 
 #|     are shown in the left hand panel. The quadratic term for abundance from 
 #|     each model is shown in the middle 
-#|     panel. The right hand panel shows the shift in abundance value at which 
-#|     probability of speciation reaches its peak. This shift is shown relative
-#|     to the model without simulation model parameters as covariates. The 
-#|     magnitudes each arrow represent how the location of peak speciation
-#|     probability would shift with an increase in the simulation model 
-#|     covariate. 
+#|     panel. The right hand panel shows how each model's own estimated peak in
+#|     speciation probability shifts (arrow) with a one standard deviation
+#|     increase in the simulation model parameter, relative to that model's
+#|     own peak at the covariate's mean (the 0 line). 
 
 fig_covar 
 ```
