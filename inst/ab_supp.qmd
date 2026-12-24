@@ -461,6 +461,8 @@ We now turn to developing the figure of abundance versus speciation. For the fig
 
 ```{r}
 #| label: fig-mk-sim
+#| fig-width: 6
+#| fig-height: 6
 #| cache: true
 #| dependson: run-sim
 #| fig-cap: |
