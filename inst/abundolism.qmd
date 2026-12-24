@@ -1,8 +1,8 @@
 ---
 title: "Intermediate abundance promotes speciation when dispersal is limited"
 format: 
-  docx:
-  # pdf:
+  # docx:
+  pdf:
     keep-tex: true
     fig-dpi: 300
     linenumbers: true
@@ -45,23 +45,6 @@ library(grid)
 library(sf)
 
 opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
-
-# load cache from supp
-load_supp <- function(cname) {
-    f <- sprintf("%s.*RData", cname) |> 
-        grep(list.files("ab_supp_cache/pdf", full.names = TRUE), 
-             value = TRUE) |> 
-        gsub("\\.RData", "", x = _)
-    
-    o <- lazyLoad(f, envir = globalenv())
-}
-
-ff <- list.files("ab_supp_cache/pdf", pattern = "rdx") |> gsub("_.*", "", x = _)
-
-for(f in ff) {
-    load_supp(f)
-}
-
 ```
 
 ```{r}
@@ -82,6 +65,30 @@ quarto::quarto_render("ab_supp.qmd", quiet = FALSE)
 # need .aux file for cross referencing
 tinytex::xelatex("ab_supp.tex", clean = FALSE)
 ```
+
+```{r}
+#| label: supp-cache-read
+#| include: false
+
+# load cache from supp
+load_supp <- function(cname) {
+    f <- sprintf("%s.*RData", cname) |> 
+        grep(list.files("ab_supp_cache/pdf", full.names = TRUE), 
+             value = TRUE) |> 
+        gsub("\\.RData", "", x = _)
+    
+    o <- lazyLoad(f, envir = globalenv())
+}
+
+ff <- list.files("ab_supp_cache/pdf", pattern = "rdx") |> gsub("_.*", "", x = _)
+
+for(f in ff) {
+    load_supp(f)
+}
+
+
+```
+
 
 A fundamental question in evolutionary ecology concerns why some clades are diverse while others are not. Are there properties of species and lineages that promote speciation? One line of inquiry with a long and convoluted history is the role of commonness and rarity in the process of diversification. Going back over 150 years, @darwin argued that widespread, abundant species should be superior competitors and thus more likely to give rise to new species. 
 
@@ -180,7 +187,7 @@ load_supp("par-range")
 ```
 
 
-@tbl-pars summarizes the simulation parameters in our model and the range of values we use in our simulation experiment. In all cases, besides $\labmda$ and $\mu$, parameter values are drawn from a uniform distribution. For $\labmda$ and $\mu$, their values are first drawn from uniform distributions conditioned on producing a growth rate $r = \lambda - \mu$ that is bounded between -0.1 and 0.1, and then enriched by 25% for cases where $\lambda > \mu$. We enriched for $\lambda > \mu$ because these parameterizations are most likely to be rejected for not reaching the designated maximum time or speciating before the maximum allowed iterations are reached. A total of `r format(nrep, big.mark = ",", scientific = FALSE)` parameter value combinations are sampled
+@tbl-pars summarizes the simulation parameters in our model and the range of values we use in our simulation experiment. In all cases, besides $\lambda$ and $\mu$, parameter values are drawn from a uniform distribution. For $\lambda$ and $\mu$, their values are first drawn from uniform distributions conditioned on producing a growth rate $r = \lambda - \mu$ that is bounded between -0.1 and 0.1, and then enriched by 25% for cases where $\lambda > \mu$. We enriched for $\lambda > \mu$ because these parameterizations are most likely to be rejected for not reaching the designated maximum time or speciating before the maximum allowed iterations are reached. A total of `r format(nrep, big.mark = ",", scientific = FALSE)` parameter value combinations are sampled
 
 Parameter values, the designated maximum clock time, and the maximum allowed number of iterations were chosen with three considerations in mind: 1) speciation should be possible to observe in a reasonable number of simulation iterations for computational practicality; 2) abundances should be within realistic ranges; 3) timescales should be within reasonable bounds; and 4) there should be a non-zero chance of a simulation run reaching successful completion (speciation or the maximum clock time) across all parameter values.
 
