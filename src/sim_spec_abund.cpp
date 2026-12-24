@@ -149,34 +149,46 @@ Rcpp::List sim_spec_abund(const arma::vec& la,
                     }
                 }
 
+                // ----
+                // without explicit incipient speciation, asseumes incipient
+                // speciation starts at colonization
+
+                // // was this population empty before this event, i.e. is it
+                // // being founded right now?
+                // bool founding = (x(receiving_pop) == 0);
+                //
                 // // increment pop size
                 // x(receiving_pop) ++;
+                //
+                // if(founding) {
+                //     // every population becomes incipient the instant it's
+                //     // founded -- `nu` plays no role in this version
+                //     s(receiving_pop) = st;
+                // } else if(s(receiving_pop) > 0) {
+                //     // update wait time to speciation
+                //     stau(receiving_pop) += xi(r); // / x(receiving_pop);
+                // }
 
-                // was this population empty before this event, i.e. is it
-                // being founded right now?
-                bool founding = (x(receiving_pop) == 0);
+
+                // ----
+                // with explicit incipient speciation
 
                 // increment pop size
                 x(receiving_pop) ++;
 
-                if(founding) {
-                    // every population becomes incipient the instant it's
-                    // founded -- `nu` plays no role in this version
-                    s(receiving_pop) = st;
-                } else if(s(receiving_pop) > 0) {
-                    // update wait time to speciation
+                // update wait time to speciation
+                if(s(receiving_pop) > 0) {
                     stau(receiving_pop) += xi(r); // / x(receiving_pop);
                 }
+
+                // ----
+                // this applies no matter the incipient speciation mechanism
 
                 // if local dispersal, decrement pop that lost the emigrant
                 if(e_type == 0) {
                     x(e_pop) --;
                 }
 
-                // // update wait time to speciation
-                // if(s(receiving_pop) > 0) {
-                //     stau(receiving_pop) += xi(r); // / x(receiving_pop);
-                // }
             } else if(e_type == 1) { // birth
                 x(e_pop) ++;
             } else if(e_type == 2) { // death
