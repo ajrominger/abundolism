@@ -361,7 +361,7 @@ fig_la_mu
 ```
 
 
-@fig-g shows how global dispersal rate influences abundance. Only when growth rate is negative does global dispersal rate increase abundance, albeit modestly, consistent with small abundances being maintained by immigration via a rescue-effect-like mechanisms [@brown1977].
+@fig-g shows how global dispersal rate influences abundance. Only when growth rate is negative or abundance is low does global dispersal rate increase abundance, albeit modestly, consistent with small abundances being maintained by immigration via a rescue-effect-like mechanisms [@brown1977].
 
 ```{r}
 #| label: fig-g
@@ -390,8 +390,8 @@ fig_g
 
 ```{r}
 #| label: fig-sim
-#| fig-width: 4.5
-#| fig-height: 3
+#| fig-width: 5
+#| fig-height: 5
 #| fig-cap: |
 #|     Relationship across simulation run windows between average abundance 
 #|     and speciation. Histograms across bottom and top 
@@ -472,7 +472,7 @@ Taken all together these results indicate support, from both theoretical and emp
 
 Our results are novel in that they go against the widespread assumption that more abundant lineages should be those that produce more new speciation---an assumption tracing back to @darwin and also integral to the unified neutral theory of biodiversity [@hubbell2001]. However, our theoretical results are also grounded in published hypotheses, specifically the role of total dispersal in modulating speciation [@price2004; @claramunt2012; @czekanski2019; @yamaguchi2022].
 
-We arrive at these results by building on established modeling frameworks [@hubbell2001; @rosindell2010protracted], but we explore how abundance drives total dispersal, in turn swamping regional differentiation [@price2004; @claramunt2012; @czekanski2019; @birand2012; @ashby2020; @ciccheto2024]. The model produces realistic patterns of abundance as responding to growth rate and, when growth rate is low, responding to dispersal via a rescue-effect like mechanism [@brown1977]. 
+We arrive at these results by building on established modeling frameworks [@hubbell2001; @rosindell2010protracted], but we explore how abundance drives total dispersal, in turn swamping regional differentiation [@price2004; @claramunt2012; @czekanski2019; @birand2012; @ashby2020; @ciccheto2024]. The model produces realistic patterns of abundance as responding to growth rate and, when growth rate is low or populations are small, responding to dispersal via a rescue-effect like mechanism [@brown1977]. 
 
 The Cox models including either global or local dispersal both showed dispersal to have a negative effect on speciation, as would be expected from the mechanics of our simulation model (@fig-param-ci). These relationships, and indeed the relationship of every simulation model parameter with speciation, are shown in full detail in the supplement (\sfig{fig-covar}). 
 
