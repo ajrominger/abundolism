@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999998 (TeX Live 2026) (preloaded format=xelatex 2026.12.23)  23 DEC 2026 15:12
+This is XeTeX, Version 3.141592653-2.6-0.999998 (TeX Live 2026) (preloaded format=xelatex 2026.12.23)  23 DEC 2026 23:33
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1027,95 +1027,91 @@ LaTeX Font Info:    Font shape `TU/lmtt/bx/n' in size <10.95> not available
 [6] [7] [8]
 File: ab_supp_files/figure-pdf/fig-mk-la-mu-1.pdf Graphic file (type pdf)
 <use ab_supp_files/figure-pdf/fig-mk-la-mu-1.pdf>
-[9]
-Underfull \vbox (badness 10000) detected at line 768
- []
-
-[10]
-File: ab_supp_files/figure-pdf/mk-fig-g-1.pdf Graphic file (type pdf)
-<use ab_supp_files/figure-pdf/mk-fig-g-1.pdf>
-[11] [12] [13] [14]
+[9] [10]
+File: ab_supp_files/figure-pdf/fig-mk-g-1.pdf Graphic file (type pdf)
+<use ab_supp_files/figure-pdf/fig-mk-g-1.pdf>
+[11] [12] [13]
 File: ab_supp_files/figure-pdf/fig-mk-sim-1.pdf Graphic file (type pdf)
 <use ab_supp_files/figure-pdf/fig-mk-sim-1.pdf>
-[15] [16] [17]
-Underfull \vbox (badness 10000) detected at line 1072
+[14] [15] [16]
+Underfull \vbox (badness 10000) detected at line 1061
  []
 
 
-Underfull \vbox (badness 10000) detected at line 1072
+Underfull \vbox (badness 10000) detected at line 1061
  []
 
-[18] [19]
+[17] [18]
 File: ab_supp_files/figure-pdf/fig-covar-1.pdf Graphic file (type pdf)
 <use ab_supp_files/figure-pdf/fig-covar-1.pdf>
-[20] [21]
-Underfull \vbox (badness 10000) detected at line 1248
+[19] [20]
+Underfull \vbox (badness 10000) detected at line 1237
  []
 
 
-Underfull \vbox (badness 10000) detected at line 1248
+Underfull \vbox (badness 10000) detected at line 1237
+ []
+
+[21]
+Underfull \vbox (badness 10000) detected at line 1237
+ []
+
+
+Underfull \vbox (badness 10000) detected at line 1237
  []
 
 [22]
-Underfull \vbox (badness 10000) detected at line 1248
- []
-
-
-Underfull \vbox (badness 10000) detected at line 1248
- []
-
-[23]
 File: ab_supp_files/figure-pdf/fig-mk-param-ci-1.pdf Graphic file (type pdf)
 <use ab_supp_files/figure-pdf/fig-mk-param-ci-1.pdf>
-[24] [25]
-Overfull \hbox (7.39111pt too wide) detected at line 1366
+[23] [24]
+Overfull \hbox (7.39111pt too wide) detected at line 1355
 []    []\TU/lmtt/m/n/10.95 theme[][]([][]strip.text.y =[] []element_blank[][](), [][]strip.background.y =[] []element_blank[][]())[] 
  []
 
-[26]
+[25]
 File: ab_supp_files/figure-pdf/fig-window-1.pdf Graphic file (type pdf)
 <use ab_supp_files/figure-pdf/fig-window-1.pdf>
-[27] [28] [29] [30] [31]
+[26] [27] [28] [29] [30]
 File: ab_supp_files/figure-pdf/make-fig-arth-1.pdf Graphic file (type pdf)
 <use ab_supp_files/figure-pdf/make-fig-arth-1.pdf>
-[32] [33]
+[31] [32]
 Missing character: There is no ʻ (U+02BB) in font [lmmono10-regular]:!
 File: ab_supp_files/figure-pdf/fig-rich-comp-1.pdf Graphic file (type pdf)
 <use ab_supp_files/figure-pdf/fig-rich-comp-1.pdf>
-[34]
-Overfull \hbox (7.39111pt too wide) detected at line 1795
+[33]
+Overfull \hbox (7.39111pt too wide) detected at line 1784
 []                     []\TU/lmtt/m/n/10.95 data.frame[][]([][]genus =[] []paste0[][]([][]"fake_"[][], [][]1[][]:[][]n_checklist_missing),[] 
  []
 
 
-Overfull \hbox (30.3861pt too wide) detected at line 1797
+Overfull \hbox (30.3861pt too wide) detected at line 1786
 []                                []\TU/lmtt/m/n/10.95 nspp =[] []1[][], [][]#gen_rich$nspp[gen_rich$status == "end"],[] 
  []
 
 
-Overfull \hbox (7.39111pt too wide) detected at line 1802
+Overfull \hbox (7.39111pt too wide) detected at line 1791
 [][]\TU/lmtt/m/n/10.95 what_if_mod [][]<-[] []glm_bgeom[][](nspp [][]~[][] log_abund [][]+[] []I[][](log_abund[][]^[][]2[][]), [][]data =[][] gen_what_if)[] 
  []
 
-[35] [36]
+[34] [35]
 File: ab_supp_files/figure-pdf/fig-gen-site-rich-1.pdf Graphic file (type pdf)
 <use ab_supp_files/figure-pdf/fig-gen-site-rich-1.pdf>
-[37]
+[36]
 File: ab_supp_files/figure-pdf/fig-gen-rich-trend-1.pdf Graphic file (type pdf)
 <use ab_supp_files/figure-pdf/fig-gen-rich-trend-1.pdf>
-[38] [39] (./ab_supp.aux)
+[37] [38] (./ab_supp.aux)
  ***********
 LaTeX2e <2026-11-01>
 L3 programming layer <2026-12-08>
  ***********
  ) 
 Here is how much of TeX's memory you used:
- 24204 strings out of 469478
- 472073 string characters out of 5458552
- 1192318 words of memory out of 5000000
- 53170 multiletter control sequences out of 15000+600000
+ 24205 strings out of 469478
+ 472083 string characters out of 5458552
+ 1192749 words of memory out of 5000000
+ 53171 multiletter control sequences out of 15000+600000
  633140 words of font info for 76 fonts, out of 8000000 for 9000
  36 hyphenation exceptions out of 8191
  108i,12n,114p,11229b,591s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on ab_supp.pdf (39 pages).
+Output written on ab_supp.pdf (38 pages).
