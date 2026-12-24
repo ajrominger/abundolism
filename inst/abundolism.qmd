@@ -384,16 +384,15 @@ fig_la_mu
 ```
 
 
-@fig-g shows how overall dispersal rates from global or local sources influence abundance. Only when growth rate is negative does dispersal rate increase abundance, albeit modestly, consistent with small abundances being maintained by immigration via a rescue-effect-like mechanisms [@brown1977].
+@fig-g shows how global dispersal rate influences abundance. Only when growth rate is negative does global dispersal rate increase abundance, albeit modestly, consistent with small abundances being maintained by immigration via a rescue-effect-like mechanisms [@brown1977].
 
 ```{r}
 #| label: fig-g
-#| fig-width: 5
-#| fig-height: 6
+#| fig-width: 6
+#| fig-height: 4
 #| fig-cap: |
-#|     Relationship across simulation run windows between combined dispersal 
-#|     rate 
-#|     (global plus local) and abundance. Panel columns show 
+#|     Relationship across simulation run windows between global dispersal 
+#|     rate ($\gamma$) and abundance. Panel columns show 
 #|     simulation run windows without and with full speciation while panel rows 
 #|     show simulation run windows of different growth rate ($\lambda - \mu$). 
 #|     Colored hexagons show the number of points with values in that small

@@ -323,18 +323,18 @@ fig_la_mu
 ```
 
 
-
+@fig-mk-g shows how abundance responds to both growth rate and global dispersal and is shown and discussed more extensively in the main text.
 
 
 ```{r}
-#| label: mk-fig-g
+#| label: fig-mk-g
 #| fig-width: 6
-#| fig-height: 6
+#| fig-height: 4
 #| dependson: [run-sim-parallel, filter-complete]
 #| cache: true
 #| fig-cap: |
-#|     Relationship across simulation run windows between combined dispersal rate 
-#|     (global plus local) and abundance. Panel columns show 
+#|     Relationship across simulation run windows between global dispersal 
+#|     rate ($\gamma$) and abundance. Panel columns show 
 #|     simulation run windows without and with full speciation while panel rows 
 #|     show simulation run windows of different growth rate ($\lambda - \mu$). 
 #|     Colored hexagons show the number of points with values in that small
@@ -347,33 +347,16 @@ fig_g <- mutate(sim_dat,
                                  breaks = c(-Inf, 0, Inf), 
                                  labels = c("mid_lo", "mid_hi"))) |> 
     mutate(growth_bin = factor(growth_bin, 
-                               levels = c("hi", "mid_hi", "mid_lo", "lo"))) |> 
-    ggplot(aes(g * (1 + m_prop), mean_pop_size))
-
-
-fig_g <- mutate(sim_dat, 
-                global = g, 
-                local = g * m_prop, 
-                growth_bin = cut(la - mu, 
-                                 breaks = c(-Inf, 0, Inf), 
-                                 labels = c("mid_lo", "mid_hi"))) |> 
-    mutate(growth_bin = factor(growth_bin, 
                                levels = c("mid_hi", "mid_lo"))) |>
-    pivot_longer(cols = c(global, local),
-                names_to = "disp_type",
-                values_to = "disp_val") |>
-    ggplot(aes(disp_val, mean_pop_size)) +
+    ggplot(aes(g, mean_pop_size)) +
     geom_hex(bins = 30) +
-    facet_nested(rows = vars(growth_bin, disp_type),
-                 cols = vars(speciation),
-                 nest_line = element_line(colour = "white", linewidth = 1),
-                 labeller = as_labeller(c(`0` = "No~speciation",
-                                          `1` = "Yes~speciation",
-                                          mid_lo = "0 >= lambda - mu",
-                                          mid_hi = "lambda - mu~\"> 0\"",
-                                          global = "Global~disp.",
-                                          local = "Local~disp."),
-                                        label_parsed)) +
+    facet_grid(rows = vars(growth_bin),
+               cols = vars(speciation),
+               labeller = as_labeller(c(`0` = "No~speciation",
+                                        `1` = "Yes~speciation",
+                                        mid_lo = "0 >= lambda - mu",
+                                        mid_hi = "lambda - mu~\"> 0\""),
+                                      label_parsed)) +
     scale_y_log10(limits = function(y) {
         if(max(y) < 10) {
             return(c(min(y), 10))
@@ -381,14 +364,13 @@ fig_g <- mutate(sim_dat,
             return(range(y))
         }
     }) +
-    xlab("Dispersal rate") +
+    xlab(expression(paste("Global dispersal rate (", gamma, ")"))) +
     ylab("Abundance") +
     scale_fill_viridis_c(transform = "log10") +
     theme_cowplot() +
     theme(panel.border = element_rect(colour = "black", fill = NA))
 
 fig_g
-
 ```
 
 ### Evaluating the relationship between abundance and speciation {#sec-sim-mod}
