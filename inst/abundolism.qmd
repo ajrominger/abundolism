@@ -180,13 +180,11 @@ load_supp("par-range")
 ```
 
 
-@tbl-pars summarizes the simulation parameters in our model and the range of values we use in our simulation experiment. In all cases, besides $\labmda$ and $\mu$, parameter values are drawn from a uniform distribution. For $\labmda$ and $\mu$, their values are first drawn from uniform distributions conditioned on producing a growth rate $r = \lambda - \mu$ that is bounded between -0.1 and 0.1. 
+@tbl-pars summarizes the simulation parameters in our model and the range of values we use in our simulation experiment. In all cases, besides $\labmda$ and $\mu$, parameter values are drawn from a uniform distribution. For $\labmda$ and $\mu$, their values are first drawn from uniform distributions conditioned on producing a growth rate $r = \lambda - \mu$ that is bounded between -0.1 and 0.1, and then enriched by 25% for cases where $\lambda > \mu$. We enriched for $\lambda > \mu$ because these parameterizations are most likely to be rejected for not reaching the designated maximum time or speciating before the maximum allowed iterations are reached. A total of `r format(nrep, big.mark = ",", scientific = FALSE)` parameter value combinations are sampled
 
-A total of `r format(nrep, big.mark = ",", scientific = FALSE)` parameter value combinations are sampled, and then an additional 25% are sampled strictly with $\lambda > \mu$ because these cases where $\lambda > \mu$ are most likely to be rejected for not reaching the designated maximum time or speciating before the maximum allowed iterations are reached. An indipendent simulation is run for each unique set of parameter values.
+Parameter values, the designated maximum clock time, and the maximum allowed number of iterations were chosen with three considerations in mind: 1) speciation should be possible to observe in a reasonable number of simulation iterations for computational practicality; 2) abundances should be within realistic ranges; 3) timescales should be within reasonable bounds; and 4) there should be a non-zero chance of a simulation run reaching successful completion (speciation or the maximum clock time) across all parameter values.
 
-Parameter values, the designated maximum clock time, and the maximum allowed number of iterations were chosen with three considerations in mind: 1) speciation should be possible to observe in a reasonable number of simulation iterations for computational practicality; 2) abundances should be within realistic ranges; and 3) timescales should be within reasonable bounds.
-
-In the context of the speciation-related parameter values we used, timescales should be interpreted in units of 100,000 years. Thus the maximum value of $\tau$ is `r format(par_range$max[par_range$param == "tau"] * 100000, big.mark = ",", scientific = FALSE)` years and the maximum rate of incipient speciation $\nu$ is `r par_range$max[par_range$param == "nu"]` per individual per 100,000 years, leading to rates of new species divergence roughly in line with published estimates [@hedges2015].
+In the context of the speciation-related parameter values we used, timescales should be interpreted in units of 10,000 years. Thus the maximum value of $\tau$ is `r format(par_range$max[par_range$param == "tau"] * 10000, big.mark = ",", scientific = FALSE)` years and the maximum rate of incipient speciation $\nu$ is `r par_range$max[par_range$param == "nu"]` per individual per 10,000 years, leading to rates of new species divergence roughly in line with published estimates [@hedges2015].
 
 
 ```{r}
@@ -273,6 +271,8 @@ We report confidence intervals from fitted Cox proportional hazard models rather
 
 We visualize the simulation results and Cox model predictions in terms of probability of full speciation. Details on caculating probability of speciation from predicted relative hazard of speciation are provided in the supplement (\ssec{sec-sim-mod}).
 
+<!-- Include something somewhere about centering log abundance and evaluating effect of sim model covariates at log abund = 0 -->
+
 ### Analysis of arthropod richness and abundance from Hawai\`i
 
 ```{r}
@@ -344,25 +344,18 @@ While the *VGAM* package [@vgam] in R enables beta-geometric generalized linear 
 
 ```{r}
 #| label: sim-summary
-#| eval: false
-
-load_supp("sim-mod")
-load_supp("sim-hump-loc")
-load_supp("mk-fig-la-mu")
-load_supp("mk-fig-g")
-load_supp("mk-fig-param-ci")
-load_supp("make-sim-fig")
 
 spec_summ <- summarize(sim_dat, 
                        spec = as.numeric(any(speciation == 1)), 
                        .by = sim_id)
 ```
 
-<!-- Add bit about how many simulation runs were rejected for running out of iterations -->
 
-`r format(sum(spec_summ$spec), big.mark = ",")` out of `r format(nrow(spec_summ), big.mark = ",")` simulation runs (`r round(100 * mean(spec_summ$spec), 3)`%) resulted in speciation. Using a window size of 10 time units resulted in `r format(nrow(sim_dat), big.mark = ",")` non-overlapping windows. Of those, `r format(sum(sim_dat$speciation), big.mark = ",")` contained a speciation event. Thus the overall probability of speciation across windows is `r round(mean(sim_dat$speciation), 3)`.
+A total of `r format(nrep, big.mark = ",")` simulations were run, out of which `r format(sum(spec_summ$spec), big.mark = ",")` ended in speciation and `r format(sum(spec_summ$spec == 0), big.mark = ",")` did not experience speciation but successfully reached the designated maximum time of `r tmax`. Thus `r format(nrep - nrow(spec_summ), big.mark = ",")` simulation runs were discarded because they used up the maximum allowed iterations without reaching either full speciation or the designated maximum time. 
 
-@fig-la-mu shows, as expected, that abundance is larger when $\lambda > \mu$ and smaller when $\lambda < \mu$, maintained by immigration. When $\lambda > \mu$ populations will grow indefinitely. When birth and death rates are equal ($\lambda = \mu$) the population could crash or expand depending on small random fluctuations and random immigration. In @fig-la-mu smaller abundances for $\lambda > \mu$ likely correspond to time bin windows earlier in the simulation as well as those that stochastically drifted to smaller sizes.
+Using a window size of `r window_size` time units resulted in `r format(nrow(sim_dat), big.mark = ",")` non-overlapping windows. Of those, `r format(sum(sim_dat$speciation), big.mark = ",")` contained a speciation event making the overall probability of speciation across windows equal to `r round(mean(sim_dat$speciation), 3)`.
+
+@fig-la-mu shows, as expected, that abundance is larger when $\lambda > \mu$ and smaller when $\lambda < \mu$, maintained by immigration. When $\lambda > \mu$ populations will grow indefinitely. When birth and death rates are equal ($\lambda = \mu$) the population could crash or expand depending on small random fluctuations and random immigration. In @fig-la-mu smaller abundances for $\lambda > \mu$ correspond to time windows earlier in the simulation as well as those that stochastically drifted to smaller sizes.
 
 ```{r}
 #| label: fig-la-mu
@@ -382,7 +375,7 @@ fig_la_mu
 ```
 
 
-@fig-g shows how overall dispersal rate (global plus local) influences abundance. Only when growth rate is low does dispersal rate increase abundance, consistent with small abundances being maintained by immigration via a rescue-effect-like mechanisms [@brown1977].
+@fig-g shows how overall dispersal rates from global or local sources influence abundance. Only when growth rate is low does dispersal rate increase abundance, consistent with small abundances being maintained by immigration via a rescue-effect-like mechanisms [@brown1977].
 
 ```{r}
 #| label: fig-g
@@ -408,7 +401,7 @@ fig_g
 
 
 
-@fig-sim shows that probability of speciation across simulation run windows peaks at intermediate abundance. A logistic mixed effects model with a random effect for simulation run and a quadratic term for abundance confirms this peak (95% CI of quadratic term is [`r round(sim_quad_ci[1], 3)`, `r round(sim_quad_ci[2], 3)`]). The estimated location of the peak in speciation probability is `r round(exp(log_abund_peak), 3)` with a 95% CI of [`r paste(round(exp(log_peak_ci), 3), collapse = ", ")`]
+@fig-sim shows that probability of speciation across simulation run windows peaks at intermediate abundance. The Cox model with a quadratic term for abundance confirms this peak (95% CI of quadratic term is [`r round(sim_quad_ci[1], 3)`, `r round(sim_quad_ci[2], 3)`]). The estimated location of the peak in speciation probability is `r round(abund_peak, 3)` with a 95% CI of [`r paste(round(abund_peak_ci, 3), collapse = ", ")`].
 
 ```{r}
 #| label: fig-sim
@@ -416,11 +409,11 @@ fig_g
 #| fig-height: 3
 #| fig-cap: |
 #|     Relationship across simulation run windows between average abundance 
-#|     and speciation across. Histograms across bottom and top 
+#|     and speciation. Histograms across bottom and top 
 #|     show the frequencies of windows without speciation (bottom) and with 
-#|     full-speciation (top) across different different incipient speciation 
-#|     rates. Curve is a binomial generalized linear model and shaded region 
-#|     shows 95% confidence envelope.
+#|     full-speciation (top). The curve in the central panel is the predicted 
+#|     probability of full speciation estimated from a Cox proportional hazard
+#|     model and the shaded region shows 95% confidence envelope.
 
 sim_fig
 ```
@@ -428,9 +421,10 @@ sim_fig
 
 ### Effects of simulation model parameters on probability of speciation
 
-@fig-param-ci shows the estimated effects on speciation probability from GLMMs that include simulation model parameters interacting with abundance. After accounting for the hump-shaped effects of abundance on probability of speciation, incipient speciation rate $\nu$ and growth rate $\lambda - \mu$ both have positive impacts on probability of speciation. Conversely, after accounting for abundance, $\tau$ (the base wait time to speciation) and combined dispersal rate (local plus global) have no significant impact on probability of speciation. Across all GLMMs, the 95% CI of the quadratic term for abundance never crosses zero. 
+@fig-param-ci shows the estimated effects on relative hazard of speciation from Cox models that include simulation model parameters as covariates interacting with abundance. After accounting for the hump-shaped effects of abundance on hazard of speciation, incipient speciation rate $\nu$ and growth rate $\lambda - \mu$ both have positive impacts on hazard of speciation. Conversely, $\tau$ (the base wait time to speciation), $\xi$ (the strength of the effect of dispersal on slowing down full speciation), and both dispersal rates (global and local) have significant negative impacts on hazrad of speciation. Across all Cox models, the 95% CI of the quadratic term for abundance never crosses zero. 
 
-@fig-param-ci also shows how these GLMMs with simulation model covariates lead to different estimates of peak speciation probability.  Relative to the GLMM with only a hump-shaped relationship with abundance, incipient speciation rate and growth rate both shift the location of peak speciation probability lower. Greater dispersal shifts the location of the peak higher while $\tau$ has only a negligible effect. 
+@fig-param-ci also shows how the interaction terms of these Cox models with simulation model covariates lead to different estimates for the location on the abundance axis of peak speciation hazard.  Relative to the Cox model with only a hump-shaped relationship with abundance, including covariates for either $\xi$ or growth rate shift the location of the peak down, while including covariates for $\tau$ and both dispersal rates shifts the peak up. The Cox model including $\nu$ did not meaningfully shift the location of the peak compared to the abundance-only model.
+
 
 ```{r}
 #| label: fig-param-ci
@@ -506,9 +500,13 @@ Taken all together these results indicate support, from both theoretical and emp
 
 Our results are novel in that they go against the widespread assumption that more abundant lineages should be those that produce more new speciation---an assumption tracing back to @darwin and also integral to the unified neutral theory of biodiversity [@hubbell2001]. However, our theoretical results are also grounded in published hypotheses, specifically the role of total dispersal in modulating speciation [@price2004; @claramunt2012; @czekanski2019; @yamaguchi2022].
 
-We arrive at these results by building on established modeling frameworks [@hubbell2001; @rosindell2010protracted], but we explore how abundance drives total dispersal, in turn swamping regional differentiation [@price2004; @claramunt2012; @czekanski2019; @birand2012; @ashby2020; @ciccheto2024]. The model produces realistic patterns of abundance as responding to growth rate and, when growth rate is low, responding to dispersal via a rescue-effect like mechanism [@brown1977]. The scaling of abundance and total dispersal is driven in large part by abundance (because abundances can reach large sizes) such that after accounting for abundance there is no residual effect on speciation probability of per capita dispersal, or of the base-level waiting time to full speciation in the absence of immigration. However, the GLMM including per capita dispersal, despite a seemingly non-significant dispersal term, does shift location of the peak probability of speciation. The shift is toward larger abundance. This would make sense if greater per capita dispersal slows (but does not prevent) eventual full speciation and the longer wait time to full speciation allows populations to reach a higher abundance. 
+We arrive at these results by building on established modeling frameworks [@hubbell2001; @rosindell2010protracted], but we explore how abundance drives total dispersal, in turn swamping regional differentiation [@price2004; @claramunt2012; @czekanski2019; @birand2012; @ashby2020; @ciccheto2024]. The model produces realistic patterns of abundance as responding to growth rate and, when growth rate is low, responding to dispersal via a rescue-effect like mechanism [@brown1977]. 
 
-The fact that greater incipient speciation rate increases the chance of full speciation is not surprising (more incipient events yield more random trials for possible full speciation). Similarly, the shift in peak speciation toward lower abundance with greater incipient speciation rate is likely due to a shorter total wait time to full speciation because incipient speciation happens more quickly. It might seem counter-intuitive that greater growth rate would decrease the abundance at which speciation peaks, but when growth rates are greater, then abundance is gained locally (increasing regional differentiation) without the need for immigration to buoy it; thus if full speciation is reached, it will be at lower abundances.
+The Cox models including either global or local dispersal both showed dispersal to have a negative effect on speciation, as would be expected from the mechanics of our simulation model. Interestingly, both dispersal rates were estimated by their respective Cox models to shift the location of peak speciation hazard up the abundance axis. This is consistent with the visualization of abundance versus dispersal in windows experiencing speciation (@fig-foo). This makes sense if greater dispersal slows (but does not prevent) eventual full speciation and the longer wait time to full speciation allows populations to reach a higher abundance. 
+
+The fact that greater incipient speciation rate increases the chance of full speciation is not surprising (more incipient events yield more random trials for possible full speciation). Similarly, the shift in peak speciation toward lower abundance with greater incipient speciation rate is likely due to a shorter total wait time to full speciation because incipient speciation happens more quickly. Greater growth rate is seen to increase abundance no matter if speciation occurs or not (@fig-foo); thus the peak in speciation is shifted toward higher abundance by increased growth rate.
+
+Increasing the effect ($\xi$) of dispersal on increasing the wait time to full speciation unsurprisingly shifts the peak in speciation toward lower abundances because a larger $\xi$ imposes an increasingly harsh penalty on dispersal, and dispersal increases with abundance.
 
 Our empirical results are qualitatively consistent with the theoretical finding that speciation peaks at intermediate abundances. The empirical results are made possible by the unique evolutionary setting of the Hawaiian Archipelago, where extreme isolation aids in the direct observation of diversification [@wagner-funk1995; @price2004]. However, inferring past diversification from modern-only data has been shown to have multiple technical pitfalls including artifacts of sampling [@gruner2008], model non-identifiability [@louca2020], and difficulty in disambiguating effects of clade age and clade diversification rate [@yu2024]. We test for sampling artifacts due to possibly under-sampling rare taxa (\ssec{sec-miss-gen}) and due to choice of summary statistic (\ssec{sec-tot-abund}) and find our results are robust to these checks. 
 
