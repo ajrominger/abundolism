@@ -477,21 +477,7 @@ newx <- data.frame(
                     length.out = 100)
 )
 
-# predict on linear scale (`type = "lp"`) so our CI is bounded below by 0
-# rather than being able to go negative
-lp <- predict(sim_mod, newdata = newx, type = "lp", se.fit = TRUE)
-
-# df for ribbon plotting
-sim_pred <- mutate(
-    newx,
-    # un-centered, un-logged abundance for plotting
-    mean_pop_size = exp(log_abund + mean(log(sim_dat$mean_pop_size))),
-    # convert linear scale to risk with `exp`
-    ci_lo = exp(lp$fit - 2 * lp$se.fit),
-    ci_hi = exp(lp$fit + 2 * lp$se.fit)
-)
-
-
+# predicted probability of full speciation within one window, with CI
 sim_pred <- pred_cox_prob(sim_mod, length_out = 100) |> 
     mutate(
         # un-centered, un-logged abundance for plotting
@@ -784,7 +770,7 @@ plot_grid(p_nu, p_tau, p_xi,
 #| cache: true
 #| fig-width: 8
 #| fig-height: 3
-#| dependson: [spec-mods, sim-hump-loc]
+#| dependson: [spec-mods]
 #| fig-cap: |
 #|     Summary of different Cox models predicting relative speciation hazard. 
 #|     Cox models are shown across the y-axis, labeled by the simulation model
@@ -792,11 +778,10 @@ plot_grid(p_nu, p_tau, p_xi,
 #|     effect of abundance. Estimated effect sizes and 95% confidence intervals 
 #|     are shown in the left hand panel. The quadratic term for abundance from 
 #|     each model is shown in the middle 
-#|     panel. The right hand panel shows, for each model, where its own
-#|     estimated peak in speciation hazard falls (dot) relative to the peak
-#|     from the model with only a hump-shaped effect of abundance (the 0
-#|     line), as well as how that peak shifts (arrow) with a one standard
-#|     deviation increase in the simulation model parameter. 
+#|     panel. The right hand panel shows, for each model, how its own
+#|     estimated peak in speciation hazard shifts (arrow) with a one standard
+#|     deviation increase in the simulation model parameter, relative to that
+#|     model's own peak at the covariate's mean (the 0 line). 
 
 
 # assumes simulation model covariates have been scaled and centered
@@ -826,25 +811,19 @@ cis <- lapply(mod_info, function(x) {
         # quadratic abundance and covariate coefs
         params <- x[2:3, ]
         
-        # this model's own peak (covariate held at its mean, i.e. z = 0),
-        # relative to the peak from the quadratic-abundance-only model
-        # (`abund_peak`, from `sim-hump-loc`)
-        baseline_peak <- exp(-x[1, 3] / (2 * x[2, 3]) + 
-                                 mean(log(sim_dat$mean_pop_size)))
-        peak_dot <- baseline_peak - abund_peak
-        
         # shift in peak with a 1 SD increase in the covariate, starting
-        # from this model's own peak
+        # from this model's own peak at the covariate's mean (z = 0)
         d_peak <- delta_peak(x[1, 3], x[2, 3], x[4, 3], x[5, 3], 
                              mean(log(sim_dat$mean_pop_size)))
         
         out <- rbind(params, 
                      # first 2 elements of below are not a CI; `97.5 %`
-                     # (`ci_hi` after renaming) gives the dot position and
+                     # (`ci_hi` after renaming) gives the arrow's starting
+                     # point (0 = this model's own peak, no shift) and
                      # `2.5 %` (`ci_low`) gives where the arrow points to
-                     cbind(`2.5 %` = peak_dot + d_peak, 
-                           `97.5 %` = peak_dot, 
-                           Estimate = peak_dot))
+                     cbind(`2.5 %` = d_peak, 
+                           `97.5 %` = 0, 
+                           Estimate = 0))
         
         
         # add columns
@@ -881,14 +860,15 @@ fig_covar <- ggplot(cis, aes(x = ci_hi, xend = ci_low, param)) +
         labeller = as_labeller(
             c(covar = "Estimated effect", 
               quad_abund = "Estimated\nquadratic term", 
-              delta_peak = "Peak location vs.\nabundance-only model")
+              delta_peak = "Shift in peak location\nwith +1 SD covariate")
         ), 
         switch = "x"
     ) +
     geom_vline(xintercept = 0, linetype = 2) +
     geom_segment(data = filter(cis, type == "delta_peak"), 
                  arrow = arrow(length = unit(8, "pt"))) +
-    geom_point(mapping = aes(x = Estimate)) +
+    geom_point(data = filter(cis, type != "delta_peak"), 
+               mapping = aes(x = Estimate)) +
     theme_cowplot() +
     theme(panel.border = element_rect(color = "black", linewidth = 0.5), 
           strip.placement = "outside", 
@@ -967,7 +947,7 @@ The below code makes the visualization for @fig-window.
 #| fig-cap: |
 #|     Effect of window size on relationship between abundance and
 #|     full speciation within a window. In both cases of window size = 5 or
-#|     20, a mid-abundance hump in relative speciation hazard is observed.
+#|     20, a mid-abundance hump in probability of full speciation is observed.
 
 
 # wrapper function to fit the Cox model and build the hazard plot for a
@@ -990,20 +970,12 @@ mk_window_fig <- function(dat) {
                         length.out = 100)
     )
 
-    # predict on linear scale (`type = "lp"`) so our CI is bounded below by 0
-    # rather than being able to go negative
-    lp <- predict(mod, newdata = newx, type = "lp", se.fit = TRUE)
-
-    # df for ribbon plotting
-    pred <- mutate(
-        newx,
-        # un-centered, un-logged abundance for plotting
-        mean_pop_size = exp(log_abund + mean(log(dat$mean_pop_size))),
-        # convert linear scale to risk with `exp`
-        fit = exp(lp$fit),
-        ci_lo = exp(lp$fit - 2 * lp$se.fit),
-        ci_hi = exp(lp$fit + 2 * lp$se.fit)
-    )
+    # predicted probability of full speciation within one window, with CI
+    pred <- pred_cox_prob(mod, newdata = newx) |>
+        mutate(
+            # un-centered, un-logged abundance for plotting
+            mean_pop_size = exp(log_abund + mean(log(dat$mean_pop_size)))
+        )
 
     spec_prob_plot(dat, pred, mean_pop_size, xlab = "Abundance", xlog = TRUE)
 }
