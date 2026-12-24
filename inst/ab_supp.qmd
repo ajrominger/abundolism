@@ -274,7 +274,7 @@ nrun_realized <- n_distinct(sim_dat$sim_id)
 
 sim_dat <- group_by(sim_dat, sim_id) |> 
     mutate(wmax = max(stop)) |> 
-    filter(wmax >= 100 | speciation == 1) |> 
+    filter(wmax >= window_size | speciation == 1) |> 
     ungroup() |>
     filter(stop - start > 0.75 * window_size)
 
@@ -907,7 +907,7 @@ run_sim_w <- function(w) {
     # `0.75 * w`
     group_by(out, sim_id) |>
         mutate(wmax = max(stop)) |>
-        filter(wmax >= 100 | speciation == 1) |>
+        filter(wmax >= window_size | speciation == 1) |>
         ungroup() |>
         filter(stop - start > 0.75 * w)
 }
